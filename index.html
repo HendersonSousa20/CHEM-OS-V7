@@ -782,16 +782,28 @@ body.theme-paper #screen-content [aria-live="polite"].dos-border .text-yellow-30
 .brand-tile { position: relative; display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-block: -2px; border: 1px solid var(--text-color); background: var(--surface-hi); font-family: var(--font-ui); font-size: 1.05em; line-height: 1; letter-spacing: 0; padding-top: .14em; }
 .brand-tile::before { content: attr(data-z); position: absolute; top: 1px; left: 2px; font-size: .5em; line-height: 1; opacity: .85; }
 
-/* ---------- Molécula da abertura ---------- */
-.hero-mol { position: absolute; right: 3%; top: -6px; width: 188px; color: var(--text-color); opacity: .9; pointer-events: none; filter: drop-shadow(0 0 6px var(--glow, transparent)); }
-.hero-mol svg { display: block; width: 100%; height: auto; overflow: visible; }
-.hero-mol .b { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: molDraw 1.1s ease-out forwards; animation-delay: calc(var(--k, 0) * 70ms); }
-.hero-mol text { fill: currentColor; font-family: var(--font-ui); font-size: 22px; text-anchor: middle; opacity: 0; animation: molFade .5s ease-out forwards; animation-delay: calc(var(--k, 0) * 70ms + 500ms); }
-.hero-mol .cap { font-size: 15px; opacity: 0; fill: var(--dim); animation-delay: 1.5s; }
-@keyframes molDraw { to { stroke-dashoffset: 0; } }
-@keyframes molFade { to { opacity: 1; } }
-@media (max-width: 980px) { .hero-mol { display: none; } }
-@media (prefers-reduced-motion: reduce) { .hero-mol .b { animation: none; stroke-dashoffset: 0; } .hero-mol text { animation: none; opacity: 1; } .hero-mol .cap { opacity: 1; } }
+/* ---------- Fundo de moléculas do menu (js/core/mol-engine.js) ---------- */
+#screen-content:has(> .mol-bg) { isolation: isolate; }
+.mol-bg { position: sticky; top: 0; height: 0; z-index: -1; pointer-events: none; }
+#screen-content .mol-bg canvas { position: absolute; top: 0; display: block; max-width: none; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.5), #000 50%); mask-image: linear-gradient(90deg, rgba(0,0,0,.5), #000 50%); }
+.mol-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--dim); font-family: var(--font-ui); font-size: 1.05rem; line-height: 1.5; padding: 1px 10px; cursor: pointer; }
+.mol-chip::before { content: "◉"; font-size: .8em; color: var(--text-color); }
+.mol-chip[aria-pressed="false"]::before { content: "○"; color: var(--dim); }
+.mol-chip .mol-state { color: var(--text-color); }
+.mol-chip[aria-pressed="false"] .mol-state { color: var(--dim); }
+.mol-chip:hover, .mol-chip:focus-visible { background: var(--text-color); color: var(--bg-color); border-color: var(--text-color); }
+.mol-chip:hover::before, .mol-chip:hover .mol-state, .mol-chip:focus-visible::before, .mol-chip:focus-visible .mol-state { color: var(--bg-color); }
+.mol-chip:focus-visible { outline: 2px solid var(--text-color); outline-offset: 3px; }
+@media print { .mol-bg { display: none !important; } }
+
+/* ---------- Correções de layout ---------- */
+#pal-list mark { background: transparent; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* seletor dentro de <label> ficava colado no campo logo abaixo (ex.: 'Exemplos prontos' no módulo 1) */
+#screen-content label.block:has(> select.w-full) { margin-bottom: .75rem; }
+#screen-content label.block > select.w-full { margin-top: 4px; }
+/* voltar ao topo: antes cobria a linha de comando */
+#to-top { bottom: 128px; }
 
 /* ---------- Celular ---------- */
 @media (max-width: 640px) {
@@ -821,10 +833,168 @@ body.theme-paper #screen-content [aria-live="polite"].dos-border .text-yellow-30
 @media (prefers-reduced-motion: reduce) { .mod-tile { transition: none; } }
 @media print { .mod-tile { box-shadow: none; border-color: #000; background: none; } #screen-content { font-size: 11pt; } }
 
+/* v18.1 — celular estreito: o cabeçalho não pode passar da tela (antes cortava [TOGGLE] e gerava rolagem horizontal) */
+@media (max-width: 480px) {
+  header[role=banner] { overflow-x: clip; flex-shrink: 0; }
+  header[role=banner] .hl { display: none; }
+  #sound-btn::before { content: "♪ "; text-decoration: none; display: inline-block; }
+  #crt-btn::before { content: "▦ "; text-decoration: none; display: inline-block; }
+  #to-top { bottom: 132px; right: 10px; }
+  /* as setas entre as etapas das trilhas ficavam órfãs na quebra de linha: viram um chevron dentro da própria etapa */
+  .track > span { display: none; }
+  .track-step:not(:last-child)::after { content: " ›"; opacity: .55; }
+}
+@media (max-width: 380px) {
+  header[role=banner] > div:first-child { font-size: 0; }
+  header[role=banner] > div:first-child > * { font-size: 1rem; }
+}
+
+
+/* =====================================================================
+   v18.4 — camada de sistema operacional (js/core/os-shell.js)
+   ===================================================================== */
+#os-boot { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg-color, #000); color: var(--text-color, #33ff66); transition: opacity .3s; }
+#os-boot.os-boot-out { opacity: 0; pointer-events: none; }
+.os-boot-inner { width: min(640px, 100%); }
+.os-boot-log { margin: 0 0 16px; min-height: 16.5em; white-space: pre-wrap; font: inherit; font-size: 1.05rem; line-height: 1.45; text-shadow: 0 0 6px var(--glow, transparent); }
+.os-boot-bar { height: 10px; border: 1px solid var(--text-color, #33ff66); padding: 1px; }
+.os-boot-bar > i { display: block; height: 100%; width: 6%; background: var(--text-color, #33ff66); transition: width .12s linear; }
+.os-boot-hint { margin-top: 10px; font-size: .85rem; opacity: .6; }
+
+.os-win { position: fixed; z-index: 60; display: flex; flex-direction: column; background: var(--bg-color); color: var(--text-color); border: 2px solid var(--border-color);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--text-color) 22%, transparent), 0 14px 44px rgba(0, 0, 0, .55); animation: osWinIn .16s ease-out; }
+@keyframes osWinIn { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+.os-win-bar { display: flex; align-items: center; gap: 8px; padding: 3px 6px 3px 10px; cursor: grab; user-select: none; touch-action: none;
+  background: color-mix(in srgb, var(--text-color) 18%, var(--bg-color)); color: var(--text-color); border-bottom: 1px solid var(--border-color); }
+.os-win-active .os-win-bar { background: var(--text-color); color: var(--bg-color); }
+.os-win-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; letter-spacing: .02em; }
+.os-win-ctl button, .os-tb-ctl button { min-width: 30px; height: 24px; line-height: 1; padding: 0 6px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.os-win-ctl button:hover, .os-win-ctl button:focus-visible, .os-tb-ctl button:hover, .os-tb-ctl button:focus-visible { background: var(--bg-color); color: var(--text-color); outline: 2px solid var(--text-color); outline-offset: 1px; }
+.os-win-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
+.os-term-out > div { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.3; }
+.os-term-echo { opacity: .7; }
+.os-term-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.os-term-prompt { white-space: nowrap; }
+.os-term-row input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; caret-color: var(--text-color); }
+.os-term-row input:focus, .os-term-row input:focus-visible { outline: 0 !important; box-shadow: none !important; border: 0 !important; background: transparent !important; }
+.os-term-row:focus-within .os-term-prompt { text-shadow: 0 0 6px var(--glow, transparent); }
+.os-mon { margin: 0; font: inherit; white-space: pre; line-height: 1.4; }
+
+.os-titlebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; padding: 3px 4px 3px 10px; background: var(--text-color); color: var(--bg-color); font-size: .95rem; letter-spacing: .02em; }
+.os-tb-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.os-tb-ctl { display: inline-flex; gap: 4px; flex: none; }
+.os-tb-ctl button { min-width: 36px; }
+#screen-content.os-min { animation: osMin .17s ease-in forwards; }
+@keyframes osMin { to { transform: translateY(46px) scale(.96); opacity: 0; } }
+body.os-focus > header, body.os-focus > footer, body.os-focus > #mobile-nav { display: none; }
+
+.os-ctx { position: fixed; z-index: 90; min-width: 230px; padding: 4px; background: var(--bg-color); border: 2px solid var(--border-color); box-shadow: 5px 5px 0 color-mix(in srgb, var(--text-color) 22%, transparent), 0 10px 30px rgba(0, 0, 0, .5); animation: osWinIn .1s ease-out; }
+.os-ctx button { display: block; width: 100%; padding: 6px 10px; border: 0; background: transparent; color: var(--text-color); font: inherit; text-align: left; cursor: pointer; }
+.os-ctx button:hover, .os-ctx button:focus-visible { background: var(--text-color); color: var(--bg-color); outline: 0; }
+.os-ctx-sep { height: 0; margin: 4px 0; border-top: 1px solid var(--line, currentColor); opacity: .6; }
+#os-off { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #000; color: var(--text-color); }
+.os-off-msg { font-size: 1.3rem; opacity: .85; }
+.os-desk-only { display: none; }
+@media (min-width: 768px) { .os-desk-only { display: inline; } }
+@media (max-width: 480px) { .os-tb-pre { display: none; } .os-tb-ctl button { min-width: 32px; } }
+@media (max-width: 639px) {
+  .os-win { left: 0 !important; top: 0 !important; width: 100vw !important; height: 100dvh !important; border-width: 0; }
+  .os-win-bar { cursor: default; }
+}
+@media print { #os-boot, .os-win, .os-ctx, .os-titlebar, #os-off { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .os-win, .os-ctx, #os-boot { animation: none; transition: none; } }
+
+/* =====================================================================
+   v18.5 — área de trabalho do menu: janelas (js/core/os-desktop.js)
+   ===================================================================== */
+.os-panes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.os-dock { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg-color) 90%, transparent); }
+.os-dock-label { margin-right: 4px; color: var(--dim); font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; }
+.os-dock-chip { padding: 1px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text-color); font-family: var(--font-ui); font-size: 1.02rem; line-height: 1.5; cursor: pointer; }
+.os-dock-chip[aria-pressed="false"] { color: var(--dim); }
+.os-dock-chip:hover, .os-dock-chip:focus-visible { background: var(--text-color); color: var(--bg-color); border-color: var(--text-color); outline: 0; }
+
+.os-pane { display: flex; flex-direction: column; min-width: 0; border: 2px solid var(--border-color); background: color-mix(in srgb, var(--bg-color) 93%, transparent); }
+.os-pane[hidden] { display: none; }
+.os-pane-bar { display: flex; align-items: center; gap: 8px; padding: 2px 4px 2px 10px; user-select: none; cursor: default; touch-action: manipulation;
+  background: color-mix(in srgb, var(--text-color) 16%, var(--bg-color)); color: var(--text-color); border-bottom: 1px solid var(--border-color); }
+.os-pane:focus-within > .os-pane-bar, .os-pane-drag > .os-pane-bar, .os-pane-max > .os-pane-bar { background: var(--text-color); color: var(--bg-color); }
+.os-pane-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .98rem; letter-spacing: .03em; }
+.os-pane-ctl { display: inline-flex; gap: 4px; flex: none; }
+.os-pane-ctl button { min-width: 34px; height: 24px; line-height: 1; padding: 0 6px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.os-pane-ctl button[hidden] { display: none; }
+.os-pane-ctl button:hover, .os-pane-ctl button:focus-visible { background: var(--bg-color); color: var(--text-color); outline: 2px solid var(--text-color); outline-offset: 1px; }
+.os-pane-body { overflow: auto; padding: 10px 12px; height: var(--pane-h, auto); min-height: 56px; max-height: 92vh; resize: vertical; }
+.os-pane[data-pane="welcome"] > .os-pane-body { resize: none; }
+.os-pane-body::-webkit-resizer { background: linear-gradient(135deg, transparent 52%, var(--text-color) 52%, var(--text-color) 62%, transparent 62%, transparent 74%, var(--text-color) 74%, var(--text-color) 84%, transparent 84%); }
+.os-pane-body > :last-child { margin-bottom: 0; }
+.os-pane-min > .os-pane-body { display: none; }
+.os-pane-min > .os-pane-bar { border-bottom: 0; }
+.os-pane-vh { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.os-pane-float, .os-pane-max { position: fixed; background: var(--bg-color); }
+.os-pane-float { z-index: 50; min-width: 300px; min-height: 170px; overflow: hidden; resize: both; box-shadow: 6px 6px 0 color-mix(in srgb, var(--text-color) 22%, transparent), 0 14px 44px rgba(0, 0, 0, .55); animation: osWinIn .16s ease-out; }
+.os-pane-float.os-pane-drag { opacity: .93; box-shadow: 10px 10px 0 color-mix(in srgb, var(--text-color) 28%, transparent), 0 22px 60px rgba(0, 0, 0, .6); }
+.os-pane-float > .os-pane-body, .os-pane-max > .os-pane-body { flex: 1; height: auto !important; max-height: none; resize: none; min-height: 0; }
+.os-pane-float > .os-pane-bar { cursor: grab; }
+.os-pane-drag > .os-pane-bar { cursor: grabbing; }
+.os-pane-max { z-index: 58; inset: 54px 14px 56px 14px; box-shadow: 0 0 0 1px var(--border-color), 0 20px 70px rgba(0, 0, 0, .7); animation: osWinIn .16s ease-out; }
+.os-pane-backdrop { position: fixed; inset: 0; z-index: 57; background: rgba(0, 0, 0, .58); }
+@media (min-width: 900px) {
+  .os-panes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .os-panes > .os-dock, .os-pane[data-span="2"] { grid-column: 1 / -1; }
+}
+@media (max-width: 899px) {
+  .os-pane-body { resize: none; max-height: 70vh; }
+  .os-pane-max { inset: 52px 8px 62px 8px; }
+  .os-dock-label { display: none; }
+}
+@media print { .os-pane-backdrop, .os-dock { display: none !important; } .os-pane-body { height: auto !important; max-height: none !important; overflow: visible; } .os-pane-min > .os-pane-body { display: block; } }
+@media (prefers-reduced-motion: reduce) { .os-pane-float, .os-pane-max { animation: none; } }
+/* dentro de uma janela, a caixa de boas-vindas não precisa de moldura própria e as setas das trilhas viram chevrons (sem ficar órfãs na quebra de linha) */
+.os-pane #welcome-box { border: 0 !important; background-image: none !important; padding: 0 !important; margin: 0 !important; }
+.os-pane .track > span { display: none; }
+.os-pane .track-step:not(:last-child)::after { content: " ›"; opacity: .55; }
+@media (max-width: 899px) { .os-dock { flex-wrap: nowrap; overflow-x: auto; } .os-dock-chip { flex: none; white-space: nowrap; } }
+
+/* v18.6 — encaixe nas bordas, mosaico, modo mover pelo teclado e rodapé enxuto */
+.os-snap { position: fixed; z-index: 56; pointer-events: none; border: 2px dashed var(--text-color); background: color-mix(in srgb, var(--text-color) 14%, transparent); animation: osWinIn .12s ease-out; }
+.os-dock-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.os-pane-ctl button[aria-pressed="true"][data-act="move"] { background: var(--bg-color); color: var(--text-color); outline: 2px solid var(--text-color); outline-offset: 1px; }
+@media (max-width: 899px) { .os-pane-ctl button[data-act="move"], .os-dock-tile { display: none; } .os-dock-org { margin-left: auto; } }
+.os-desk-only { display: none; }
+@media (min-width: 1180px) { .os-desk-only { display: inline; } }
+.os-dock { position: sticky; top: 0; z-index: 55; background: var(--bg-color); }
+/* quando janelas saem da grade, o Chrome reajustava a rolagem (scroll anchoring) e a barra de tarefas perdia a posição fixa */
+.os-panes, .os-panes * { overflow-anchor: none; }
+
+/* =====================================================================
+   v18.7 — som: laboratório (js/core/sound-lab.js)
+   ===================================================================== */
+.snd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 10px; }
+.snd-lab-vol { display: inline-flex; align-items: center; gap: 8px; flex: 1; min-width: 200px; }
+.snd-range { flex: 1; min-width: 120px; accent-color: var(--text-color); }
+.snd-lab-vol output { min-width: 3.2em; text-align: right; }
+.snd-check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.snd-check input { accent-color: var(--text-color); }
+.snd-scope { display: block; width: 100%; height: 96px; margin: 4px 0 12px; border: 1px solid var(--line); background: var(--surface); }
+.snd-sub { margin: 4px 0 6px; color: var(--dim); font-size: .92rem; letter-spacing: .05em; text-transform: uppercase; }
+.snd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.snd-grid .dos-btn, .snd-prev { padding: 3px 8px; font-size: .98rem; }
+.snd-hint { margin-top: 10px; color: var(--dim); font-size: .9rem; line-height: 1.35; }
+.snd-check { min-height: 36px; padding: 0 4px; }
+.snd-check input { width: 18px; height: 18px; }
+
+/* v18.8 — chips de estilo/reações só em telas largas (a faixa de selos já é longa no celular) */
+@media (max-width: 899px) { .mol-chip-desk { display: none; } }
+
     </style>
     <link rel="stylesheet" href="css/tailwind.css">
 </head>
 <body id="app-body" class="h-full flex flex-col crt p-2 md:p-3 select-text">
+    <!-- Tela de boot (v18.4): marcação estática para não piscar o app antes; js/core/os-shell.js assume e remove. -->
+    <div id="os-boot" aria-hidden="true"><div class="os-boot-inner"><pre class="os-boot-log">CHEM.OS iniciando…</pre><div class="os-boot-bar"><i></i></div></div></div>
+    <noscript><style>#os-boot{display:none!important}</style></noscript>
 
     <noscript><div style="padding:1.5rem;max-width:40rem;margin:2rem auto;border:2px solid currentColor;font-family:monospace"><strong>CHEM.OS</strong><p style="margin-top:.5rem">Este laboratório de química roda inteiro no navegador e precisa de JavaScript ativado. Ative o JavaScript nas configurações do navegador e recarregue a página.</p></div></noscript>
     <a href="#cli-input" class="skip-link">Pular para o campo de comando</a>
@@ -832,8 +1002,8 @@ body.theme-paper #screen-content [aria-live="polite"].dos-border .text-yellow-30
     <header class="dos-border p-2 mb-2 flex flex-wrap justify-between items-center text-xs md:text-sm bg-black/40" role="banner">
         <div class="font-bold tracking-wider flex items-center gap-2"><button onclick="renderHome()" class="dos-btn" aria-label="Voltar ao menu principal">[MENU]</button> <span class="brand-tile" aria-hidden="true" data-z="76">Os</span> CHEM.OS v18</div>
         <div>SYS: <span id="sys-status" class="animate-pulse text-green-400">ONLINE</span></div>
-        <div>AUDIO: <button id="sound-btn" onclick="toggleSound()" class="underline" aria-pressed="false" aria-label="Ativar ou desativar sons da interface">[OFF]</button></div>
-        <div>CRT: <button onclick="toggleCRT()" class="underline" aria-label="Ativar ou desativar o efeito visual CRT">[TOGGLE]</button></div>
+        <div><span class="hl">AUDIO:</span> <button id="sound-btn" onclick="toggleSound()" class="underline" aria-pressed="false" aria-label="Ativar ou desativar sons da interface">[OFF]</button></div>
+        <div><span class="hl">CRT:</span> <button id="crt-btn" onclick="toggleCRT()" class="underline" aria-label="Ativar ou desativar o efeito visual CRT">[TOGGLE]</button></div>
         <div id="clock" aria-hidden="true">00:00:00</div>
     </header>
 
@@ -855,6 +1025,7 @@ body.theme-paper #screen-content [aria-live="polite"].dos-border .text-yellow-30
             <span><strong class="px-1 border border-current cursor-pointer" onclick="renderTool(1)" role="button" tabindex="0" onkeydown="if(event.key==='Enter')renderTool(1)">F3</strong> Balanciador</span>
             <span><strong class="px-1 border border-current cursor-pointer" onclick="renderTool(20)" role="button" tabindex="0" onkeydown="if(event.key==='Enter')renderTool(20)">F4</strong> Testes</span>
             <span><strong class="px-1 border border-current cursor-pointer" onclick="renderHome()" role="button" tabindex="0" onkeydown="if(event.key==='Enter')renderHome()">ESC</strong> Menu</span>
+            <span class="os-desk-only"><strong class="px-1 border border-current cursor-pointer" onclick="OS.openTerminal()" role="button" tabindex="0" onkeydown="if(event.key==='Enter')OS.openTerminal()">CTRL+`</strong> Terminal</span>
         </div>
         <div class="flex gap-1" role="group" aria-label="Escolha de tema de cor">
             <button onclick="setTheme('green')" class="px-1 border border-current hover:bg-current hover:text-black">VERDE</button>
@@ -945,6 +1116,12 @@ body.theme-paper #screen-content [aria-live="polite"].dos-border .text-yellow-30
     <script src="js/core/ux-v96.js"></script>
     <script src="js/core/ui-v10.js"></script>
     <script src="js/core/ui-v11.js"></script>
+    <script src="js/data/molecule-lib.js"></script>
+    <script src="js/core/sound-engine.js"></script>
+    <script src="js/core/mol-engine.js"></script>
+    <script src="js/core/os-shell.js"></script>
+    <script src="js/core/os-desktop.js"></script>
+    <script src="js/core/sound-lab.js"></script>
     <script src="js/app.js"></script>
     <script src="js/core/ready.js"></script>
 </body>

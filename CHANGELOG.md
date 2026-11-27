@@ -1,5 +1,82 @@
 # Changelog
 
+## 18.8 — Moléculas em 3D, reações e física
+Motor de moléculas reescrito (`js/core/mol-engine.js`). Detalhes em `docs/MOLECULAS.md`.
+- **Biblioteca real e maior:** 39 moléculas (antes 21) com **geometria 3D** gerada pelo RDKit (`tools/gen-molecules.py` → `js/data/molecule-lib.js`, 5,5 KB gzip): cafeína, ibuprofeno, nicotina, dopamina, vanilina, glicina, alanina, glicose, ureia, CO, SO₂, H₂S, HCl, H₂O₂, etano, eteno… Ângulos e comprimentos conferidos (benzeno C–C 1,39 Å e planar; água 0,962 Å e 104,4°). As massas vêm do mesmo `parseFormula` do módulo Massa molar.
+- **Dois estilos:** **bola-e-vareta 3D** (perspectiva, esferas sombreadas, névoa de profundidade, ligações duplas/triplas, letra do elemento) e **esquemático 2D** (esquelético). Chip **estilo** no menu, `mol style 3d|2d` no terminal; a escolha é lembrada.
+- **Reações químicas encenadas** (7, a cada ~26–40 s): reagentes se formam, colidem (clarão, anel de choque, centelhas, som novo "react") e os **mesmos átomos** viajam até os produtos; aparecem a equação e o ΔH calculado das entalpias de formação. **Clicar** numa molécula da reação abre o **Balanceador** com a equação. Chip **reações** e `mol react [id]`.
+- **Física:** movimento browniano, **colisões elásticas** entre moléculas, **arrastar e lançar** com o mouse (inércia e giro; o arremesso não abre módulo), vibração térmica dos átomos.
+- Corrigido durante o desenvolvimento: chave duplicada `rx` (ângulo de rotação × marca de reação) apontada pelo lint; produtos de reação apareciam "esmaecendo" (piscar) em vez de só os átomos viajarem.
+- Novo som `react` (27 sons).
+- Testes: biblioteca (fórmula = átomos, valências, conectividade, comprimentos de ligação 3D/2D), reações (átomos conservados e ΔH dentro de ±4 kJ da literatura) e controles/terminal (+11 em `tests/ux.js`).
+
+## 18.7 — Som de verdade
+Novo motor de áudio procedural (`js/core/sound-engine.js`), sem arquivos de áudio. O som continua desligado por padrão. Detalhes em `docs/SOM.md`.
+- **26 sons** (clique, sucesso, erro, aviso, abrir/fechar/minimizar/maximizar/encaixar janelas, teclas, boot, desligar, abrir módulo, favorito, tema, molécula…) em **5 paletas** que seguem o tema (Terminal, Analógico, Holograma, Mecânico, Madeira).
+- **Escala musical:** toda nota é quantizada, então sons sobrepostos nunca soam dissonantes. Reverb de convolução gerado por código, com envio por voz; compressor + limitador final (pico medido: −3,3 dBFS; teste de estresse com 60 sons em 1 s a 100% de volume: sem estouro).
+- **Ambiente generativo** no menu (pad de acordes + brilhos), que some ao abrir um módulo ou ocultar a aba.
+- **Moléculas tocam:** ao se formar, cada molécula toca um arpejo (um átomo = uma nota) e um sino ao ficar pronta, com pan estéreo pela posição na tela e profundidade pelo plano.
+- **Os 28 `playBeep` antigos** dos módulos agora soam como som de verdade (grave = erro, agudo e longo = sucesso, etc.), sem alterar nenhum módulo.
+- **Laboratório de som** (menu, botão direito, Ctrl+K ou `sound lab`): interruptor, volume, paleta, Ambiente/Moléculas/Digitação/Cliques, osciloscópio e espectro ao vivo, e um botão para ouvir cada som. Chips "som" e "♪ laboratório" no menu. Comando `sound` no terminal.
+- Sons nas janelas do sistema, nas janelas do menu (minimizar, maximizar, encaixar, mosaico), na digitação do terminal, no boot e no desligar, e um sino nos avisos (toasts).
+- `tools/sound-measure.js`: renderiza os 130 sons (26 × 5 paletas) offline e mede pico, RMS, duração e cauda.
+- 20 novos testes em `tests/ux.js`.
+- **Orçamento de tamanho:** o padrão de scripts do build subiu de 240 para 256 KB (gzip). Desde a 18.0 entraram o motor de moléculas, o shell do SO, as janelas do menu e o motor de áudio (221,5 → 241,9 KB). Os demais orçamentos (CSS 40 KB, HTML 60 KB) não mudaram.
+
+## 18.6 — Encaixe, mosaico e teclado nas janelas
+- **Encaixe nas bordas:** ao arrastar uma janela até a lateral esquerda/direita ela ocupa metade da área de trabalho; no topo, maximiza. Uma pré-visualização tracejada mostra onde vai encaixar.
+- **Mosaico** (botão na barra de tarefas e "Janelas: mosaico" na paleta Ctrl+K): ladrilha as janelas abertas (1, 2, 3 ou 4) sem cobrir a barra de tarefas.
+- **Barra de tarefas fixa no topo da área** (sticky) e sempre acessível. Corrigido: o *scroll anchoring* do Chrome reajustava a rolagem quando as janelas saíam da grade e a barra ficava coberta; a altura da área é mantida enquanto houver janela flutuando. "Janelas: organizar o menu" também na paleta.
+- **Mover e redimensionar pelo teclado** (acessibilidade): botão ✥ em cada janela — Enter inicia, setas movem 20 px, Shift+setas redimensionam, Enter/Esc concluem; a posição é anunciada para leitores de tela.
+- Corrigido: a posição lembrada de janelas flutuantes podia sair deslocada por causa da animação de entrada (o observador lia `getBoundingClientRect` durante o `transform`).
+- Rodapé: a dica "Ctrl+` Terminal" só aparece a partir de 1180 px (antes quebrava o rodapé em duas linhas em telas de 900–1100 px).
+- 6 novos testes em `tests/ux.js`.
+
+## 18.5 — Menu inicial com janelas
+Novo `js/core/os-desktop.js`: os blocos do menu (Boas-vindas, Trilhas sugeridas, Mapa de módulos e Todos os módulos) viram **janelas**:
+- **Minimizar** (recolhe até a barra de título), **maximizar** (abre como janela modal com fundo escurecido; Esc ou clique fora restaura) e **fechar**.
+- **Redimensionar** pela alça do canto (altura), lembrada entre visitas.
+- **Arrastar pela barra de título** destaca a janela e a deixa **flutuando** sobre o menu (alça nos quatro cantos, ordem de empilhamento por foco); soltar no topo da tela maximiza; o botão ⇱ acopla de volta; duplo clique na barra maximiza.
+- **Barra de tarefas "Janelas"** com um botão por janela (abre, recolhe, restaura) e **Organizar**, que volta ao layout padrão.
+- Em telas estreitas (< 900 px) as janelas ficam empilhadas e a flutuação é desativada; minimizar/maximizar/fechar continuam.
+- O estado de cada janela fica salvo (`chemos-panes`). "ENTENDI" remove a caixa de boas-vindas e a janela some junto.
+- Os nós do menu são movidos, não copiados: filtro, ids e ouvintes seguem funcionando. As janelas flutuantes/maximizadas vivem no `<body>` e são removidas ao abrir um módulo.
+- Dentro das janelas, as setas das trilhas viram chevrons (sem ficar órfãs na quebra de linha).
+- 15 novos testes em `tests/ux.js`.
+
+## 18.4 — Cara de sistema operacional
+Nova camada `js/core/os-shell.js` (o app continua funcionando como antes; os módulos não mudaram):
+- **Boot:** sequência de inicialização com dados reais do aparelho (núcleos, memória, tela, rede, armazenamento). Roda uma vez por sessão; qualquer tecla ou toque pula. Não aparece em testes automatizados nem com "reduzir movimento"; `?boot=1` força. A marcação do boot é estática no HTML, então o app não "pisca" antes dela.
+- **Terminal** (`Ctrl+\``, comando `terminal` ou menu): `help`, `ls`, `open <nº|nome>`, `mass <fórmula>` (massa e composição percentual), `elem <símbolo|nome|Z>`, `theme`, `neofetch`, `top`, `uptime`, `date`, `whoami`, `echo`, `fortune`, `history`, `clear`, `reboot`, `shutdown`, `exit`. Tab completa comandos, módulos e temas; ↑↓ navegam o histórico (salvo entre sessões).
+- **Janelas:** gerenciador mínimo — arrastar pela barra, foco/ordem, Esc fecha a do topo, o foco volta a quem abriu; em celular viram tela cheia.
+- **Monitor do sistema:** FPS (com gráfico), memória JS, nós do DOM, armazenamento, rede, bateria, cache offline, motor de moléculas e módulos usados, ao vivo.
+- **Barra de título nos módulos** com minimizar (volta ao menu, com animação), modo foco/tela cheia e fechar.
+- **Menu de contexto** (botão direito em área vazia): menu, busca, terminal, monitor, temas, modo foco, sobre, reiniciar. Campos de texto, links, janelas e texto selecionado mantêm o menu nativo.
+- **Reiniciar / Desligar:** tela de "seguro desligar" com botão para ligar de novo. Também na paleta (Ctrl+K).
+- 18 novos testes em `tests/ux.js` (comandos do terminal, janelas, barra de título, modo foco, menu de contexto).
+
+## 18.3 — Janelas e busca
+- **Ajuda (F1) e outras janelas longas abriam rolando até o fim:** o foco inicial ia para um botão no rodapé do texto (1549 px de 2382 no desktop; 3286 de 4219 no celular). Agora abrem sempre no topo.
+- **Paleta de comandos (Ctrl+K):** destaca o trecho digitado nos resultados (ignora acentos e maiúsculas), mostra "N resultado(s)" / "Mostrando 8 de 74" e as teclas de navegação.
+- Novos testes em `tests/ux.js` cobrindo os dois pontos (inclui garantia de que HTML digitado na busca não vira marcação).
+
+## 18.2 — Moléculas interativas
+- **Clique numa molécula do menu** abre a **Massa molar** já com a fórmula e o resultado calculado (ex.: benzeno → `C6H6` → 78,1140 g/mol). Ao passar o cursor, a molécula é realçada e mostra nome, fórmula e massa. Só reage a cliques em áreas vazias (nunca em botões, links, campos ou texto) e o plano de fundo é só cenário, sem resposta a toque.
+- **Paralaxe na rolagem:** cada plano de profundidade acompanha a rolagem do menu com velocidade própria.
+- **Novo teste** (`tests/audit.js`): confere a massa de cada molécula da biblioteca contra o calculador do app e valida a geometria (índices, ligações duplicadas, comprimento de ligação).
+
+## 18.1 — Moléculas animadas no menu e correções visuais
+**Novo**
+- **Motor de moléculas** (`js/core/mol-engine.js`): fundo animado em canvas 2D na tela inicial, com 21 moléculas reais (água, benzeno, paracetamol, aspirina, glicose…). Cada uma se monta átomo por átomo, flutua em três planos de profundidade, gira e se desfaz. Legenda técnica (nome, fórmula, massa molar) nos planos da frente.
+- Segue a cor do tema, pausa com a aba oculta, para fora do menu, respeita `prefers-reduced-motion` (quadro estático) e reduz a qualidade sozinho em aparelhos lentos. Chip **moléculas ON/OFF** na faixa de selos do menu (preferência salva em `molAnim`).
+
+**Correções visuais**
+- Cabeçalho no celular (≤480 px) não passa mais da tela: `[TOGGLE]` era cortado e a página rolava na horizontal.
+- Removida a molécula SVG estática que cruzava a linha do título (agora o paracetamol é uma das moléculas do motor).
+- Setas das trilhas deixaram de ficar órfãs na quebra de linha no celular.
+- Botão "voltar ao topo" não cobre mais a linha de comando.
+- Espaçamento do seletor colado no campo (ex.: "Exemplos prontos", módulo 1).
+
 ## 18.0 — Nível de produção
 **Build e desempenho**
 - **Build de produção** (`npm run build` → `dist/`): os 72 scripts viram **1 arquivo minificado com hash** (e mapa de fontes), o CSS é minificado, e a primeira carga cai de **75 para 3 requisições** (HTML, JS, CSS) mais fontes. Medido no Chromium: pronto em 0,33 s contra 0,99 s do código-fonte, sem diferença visual (0,000 % de pixels diferentes em 5 de 6 telas; 0,084 % na simulação, por causa das partículas em movimento).

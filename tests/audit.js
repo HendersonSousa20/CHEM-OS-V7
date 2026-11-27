@@ -189,5 +189,38 @@ const nums = t => (t.replace(/(\d),(\d)/g, "$1.$2").match(/-?\d+(?:\.\d+)?(?:e[+
   // Diagnóstico: o registro de erros funciona e é limitado
   { const D = w.ChemDiag; D.clear(); for (let i = 0; i < 40; i++) w.dispatchEvent(new w.ErrorEvent("error", { message: "erro de teste " + i, filename: "x.js", lineno: i }));
     const e = D.entries(); report(e.length === 30 && e[29].m === "erro de teste 39" && /erro de teste 39/.test(D.report()), "Diagnóstico: guarda os últimos 30 erros e gera relatório", String(e.length)); D.clear(); }
+  // Motor de moléculas do menu (v18.8): biblioteca gerada pelo RDKit. Cada molécula é conferida contra a fórmula, as valências e a geometria.
+  { const lib = w.MolEngine.library(), bad = [], VAL = { H: 1, C: 4, N: 4, O: 3, S: 6, Cl: 1 };
+    lib.forEach(m => {
+      const cnt = {}; m.el.forEach(e => { cnt[e] = (cnt[e] || 0) + 1; });
+      const f = w.parseFormula(m.ascii), same = Object.keys(f.counts).length === Object.keys(cnt).length && Object.keys(cnt).every(e => f.counts[e] === cnt[e]);
+      if (!same) bad.push(`${m.n}: átomos ${JSON.stringify(cnt)} ≠ fórmula ${m.ascii}`);
+      if (!f.totalMass || m.m !== f.totalMass.toFixed(3).replace(".", ",")) bad.push(`${m.n}: massa ${m.m} ≠ Massa molar do app`);
+      if (m.bonds.some(b => b[0] === b[1] || b[0] >= m.atoms || b[1] >= m.atoms || ![1, 2, 3].includes(b[2]))) bad.push(m.n + ": ligação inválida");
+      if (new Set(m.bonds.map(b => Math.min(b[0], b[1]) + "-" + Math.max(b[0], b[1]))).size !== m.bonds.length) bad.push(m.n + ": ligação duplicada");
+      const seen = new Set([0]), q = [0]; while (q.length) { const c = q.pop(); m.adj[c].forEach(n => { if (!seen.has(n)) { seen.add(n); q.push(n); } }); }
+      if (seen.size !== m.atoms) bad.push(`${m.n}: molécula desconexa (${seen.size}/${m.atoms})`);
+      const valence = new Array(m.atoms).fill(0); m.bonds.forEach(b => { valence[b[0]] += b[2]; valence[b[1]] += b[2]; });
+      valence.forEach((v, i) => { if (v > VAL[m.el[i]]) bad.push(`${m.n}: valência ${m.el[i]}${i} = ${v} > ${VAL[m.el[i]]}`); });
+      if (m.len3[0] < 0.7 || m.len3[1] > 1.8) bad.push(`${m.n}: ligação 3D fora de 0,7–1,8 Å (${m.len3[0].toFixed(2)}–${m.len3[1].toFixed(2)})`);
+      if (m.len2[0] < 0.5 || m.len2[1] > 1.6) bad.push(`${m.n}: ligação 2D fora de 0,5–1,6 (${m.len2[0].toFixed(2)}–${m.len2[1].toFixed(2)})`); });
+    report(lib.length >= 35 && !bad.length, `Moléculas do menu: ${lib.length} com fórmula, massa, valências, conectividade e geometria 3D/2D válidas`, bad.join("; "));
+    const get = id => lib.find(m => m.id === id);
+    const water = get("h2o"), benz = get("c6h6");
+    report(!!water && water.atoms === 3 && benz.atoms === 12 && benz.rings === 1 && get("caf").atoms === 24 && get("ibu").atoms === 33, "Moléculas do menu: átomos (com H) de água, benzeno, cafeína e ibuprofeno conferem (3, 12, 24, 33)", [water && water.atoms, benz && benz.atoms].join());
+  }
+  // Reações encenadas: os mesmos átomos dos reagentes devem existir nos produtos, e o ΔH deve bater com a literatura (entalpias de formação, fase gasosa)
+  { const rx = w.MolEngine.reactions(), lib = w.MolEngine.library(), ids = new Set(lib.map(m => m.id)), bad = [], LIT = { h2o: -484, ch4: -802, nh3: -92, etoh: -1278, co: -566, c2h4: -136, h2o2: -211 };
+    const count = list => { const c = {}; list.forEach(([k, id]) => { lib.find(m => m.id === id).el.forEach(e => { c[e] = (c[e] || 0) + k; }); }); return c; };
+    rx.forEach(r => {
+      if (![...r.re, ...r.pr].every(x => ids.has(x[1]))) { bad.push(r.id + ": molécula inexistente"); return; }
+      const a = count(r.re), b = count(r.pr);
+      if (Object.keys(a).length !== Object.keys(b).length || Object.keys(a).some(e => a[e] !== b[e])) bad.push(`${r.id}: átomos não conservados ${JSON.stringify(a)} → ${JSON.stringify(b)}`);
+      if (!(r.id in LIT) || Math.abs(r.dh - LIT[r.id]) > 4) bad.push(`${r.id}: ΔH ${r.dh} fora de ±4 kJ do valor da literatura ${LIT[r.id]}`);
+      if (!/→/.test(r.eq) || /->/.test(r.eq) || !/->/.test(r.ascii)) bad.push(r.id + ": equação mal formada");
+    });
+    report(rx.length >= 6 && !bad.length, `Reações do menu: ${rx.length} com átomos conservados e ΔH dentro de ±4 kJ da literatura`, bad.join("; "));
+    report(rx.every(r => r.ascii.split("->")[0].split("+").every(f => f.trim() === f.trim().replace(/^\d+\s*/, ""))), "Reações do menu: a equação enviada ao Balanceador não leva coeficientes (ele os descobre)", rx.map(r => r.ascii).join(" | "));
+  }
   console.log(`\n${ok} passaram, ${fail} falharam`); process.exit(fail ? 1 : 0);
 })();

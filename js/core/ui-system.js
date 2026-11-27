@@ -155,7 +155,10 @@
             // Move o foco para dentro do modal (primeiro botão focável) — importante
             // para quem navega por teclado/leitor de tela não perder o contexto.
             const firstBtn = document.querySelector("#modal-body button, #modal-body input, #modal-body textarea");
-            (firstBtn || document.querySelector('#modal button[onclick="closeModal()"]'))?.focus();
+            // preventScroll: focar um botão que está no fim de um texto longo (ex.: a Ajuda) rolava a janela até lá
+            (firstBtn || document.querySelector('#modal button[onclick="closeModal()"]'))?.focus({ preventScroll: true });
+            const box = modalEl.querySelector(".dos-border"); if (box) box.scrollTop = 0;
+            const body = document.getElementById("modal-body"); if (body) body.scrollTop = 0;
         }
 
         function closeModal() {

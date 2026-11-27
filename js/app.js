@@ -52,6 +52,10 @@
                 else if (cmd === "quiz") { renderTool(28); }
                 else if (cmd === "conversor" || cmd === "conv") { renderTool(26); }
                 else if (cmd === "detetive" || cmd === "caso") { renderTool(25); }
+                else if (["terminal", "term", "shell"].includes(cmd)) OS.openTerminal();
+                else if (["monitor", "top"].includes(cmd)) OS.openMonitor();
+                else if (["reboot", "reiniciar"].includes(cmd)) OS.boot(true);
+                else if (["shutdown", "desligar"].includes(cmd)) OS.shutdown();
                 else if (parseModuleNumber(cmd) !== null) renderTool(parseModuleNumber(cmd));
                 else if (cmd.startsWith("pubchem ")) { renderTool(2); document.getElementById("pubchem-input").value = cmd.substring(8); runPubChemSearch(); }
                 else if (cmd.startsWith("balance ")) { renderTool(1); document.getElementById("eq-input").value = raw.substring(8); runBalancer(); }

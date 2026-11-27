@@ -36,26 +36,6 @@
     }).join("");
     host.after(sec);
   }
-  function heroMol() {
-    var h = sc.querySelector(".hero-title"); if (!h || sc.querySelector("#hero-mol")) return;
-    var host = h.parentElement; if (!host) return; host.style.position = "relative";
-    var cx = 95, cy = 118, r = 34, V = [], k = 0, g = "";
-    for (var i = 0; i < 6; i++) { var a = (-90 + 60 * i) * Math.PI / 180; V.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
-    function L(x1, y1, x2, y2) { return '<line class="b" pathLength="1" style="--k:' + (k++) + '" x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '"/>'; }
-    function T(x, y, t) { return '<text style="--k:' + k + '" x="' + x + '" y="' + y + '">' + t + '</text>'; }
-    for (i = 0; i < 6; i++) { var p = V[i], q = V[(i + 1) % 6]; g += L(p[0], p[1], q[0], q[1]); }
-    [1, 3, 5].forEach(function (i) { var p = V[i], q = V[(i + 1) % 6], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = cx - mx, dy = cy - my, d = Math.hypot(dx, dy), ox = dx / d * 6, oy = dy / d * 6, sx = (q[0] - p[0]) * .16, sy = (q[1] - p[1]) * .16;
-      g += L(p[0] + ox + sx, p[1] + oy + sy, q[0] + ox - sx, q[1] + oy - sy); });
-    g += L(V[0][0], V[0][1], 95, 62) + T(95, 52, "OH");
-    g += L(V[3][0], V[3][1], 95, 172) + T(95, 192, "NH");
-    g += L(103, 180, 121, 199);
-    g += L(118, 201, 118, 226) + L(124, 201, 124, 226) + T(121, 246, "O");
-    g += L(121, 199, 147, 184) + T(168, 190, "CH₃");
-    g += '<text class="cap" style="--k:0" x="110" y="276">paracetamol</text>';
-    var d = document.createElement("div"); d.id = "hero-mol"; d.className = "hero-mol"; d.setAttribute("aria-hidden", "true");
-    d.innerHTML = '<svg viewBox="0 0 230 285" xmlns="http://www.w3.org/2000/svg" focusable="false">' + g + "</svg>";
-    host.insertBefore(d, host.firstChild);
-  }
   function flash(list) {
     list.forEach(function (m) {
       var t = m.target.nodeType === 1 ? m.target : m.target.parentElement, box = t && t.closest && t.closest('[aria-live="polite"].dos-border');
@@ -73,6 +53,6 @@
       var lb = document.querySelector('label[for="cli-input"]'); if (lb) lb.textContent = lb.textContent.replace(/\(1 a \d+\)/, "(1 a " + N + ")"); }
   }
   syncStatic();
-  var timer; function run() { clearTimeout(timer); timer = setTimeout(function () { tile(); primary(); homeMap(); heroMol(); }, 30); }
+  var timer; function run() { clearTimeout(timer); timer = setTimeout(function () { tile(); primary(); homeMap(); }, 30); }
   new MutationObserver(run).observe(sc, { childList: true, subtree: true }); run();
 })();

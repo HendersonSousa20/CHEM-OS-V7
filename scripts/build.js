@@ -6,7 +6,7 @@
    - gera o service worker (cache versionado + lista de pré-cache calculada, nunca escrita à mão)
    - gera _headers (cache e segurança), robots.txt e build-info.json
    - confere orçamento de tamanho e imprime um relatório
-   Uso: npm run build   (variáveis opcionais: BUDGET_APP_KB, BUDGET_CSS_KB — tamanhos gzip) */
+   Uso: npm run build   (variáveis opcionais: BUDGET_APP_KB, BUDGET_CSS_KB — tamanhos gzip; padrão do app: 256 KB, subiu de 240 na v18.7 com o shell do SO, as janelas do menu e o motor de áudio) */
 "use strict";
 const fs = require("fs"), path = require("path"), crypto = require("crypto"), zlib = require("zlib"), cp = require("child_process");
 const { minify } = require("terser"), esbuild = require("esbuild"), acorn = require("acorn");
@@ -89,7 +89,7 @@ const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-s
 
   // 8) relatório e orçamento
   const app = Buffer.from(fs.readFileSync(path.join(DIST, "assets", appName))), css = fs.readFileSync(path.join(DIST, "assets", twName)), idx = fs.readFileSync(path.join(DIST, "index.html"));
-  const B = { app: +(process.env.BUDGET_APP_KB || 240) * 1024, css: +(process.env.BUDGET_CSS_KB || 40) * 1024, html: +(process.env.BUDGET_HTML_KB || 60) * 1024 };
+  const B = { app: +(process.env.BUDGET_APP_KB || 256) * 1024, css: +(process.env.BUDGET_CSS_KB || 40) * 1024, html: +(process.env.BUDGET_HTML_KB || 60) * 1024 };
   console.log(`\nCHEM.OS ${pkg.version} → dist/  (${((Date.now() - t0) / 1000).toFixed(1)} s)\n`);
   console.log(`                       fonte  minificado      gzip    brotli  orçamento(gzip)`);
   console.log(`scripts (${String(srcs.length).padStart(2)} → 1)  ${kb(rawBytes)} ${kb(app.length)} ${kb(gz(app))} ${kb(br(app))}  ${(B.app / 1024).toFixed(0)} KB`);

@@ -1,6 +1,6 @@
 {
   "name": "chem-os",
-  "version": "18.0.0",
+  "version": "18.8.0",
   "private": true,
   "description": "CHEM.OS — 55 módulos de química no navegador: cálculos, simulações, laboratório virtual e guia de estudos. Funciona offline.",
   "scripts": {

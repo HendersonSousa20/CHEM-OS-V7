@@ -44,11 +44,22 @@
     openModal("PALETA DE COMANDOS", `<input id="pal-q" class="dos-input w-full mb-2 text-lg" autocomplete="off" aria-label="Buscar módulo ou comando" placeholder="Digite para buscar…"><div id="pal-list" role="listbox" class="space-y-1"></div>`);
     const q = document.getElementById("pal-q"), list = document.getElementById("pal-list");
     let sel = 0, shown = [];
+    // destaca o trecho digitado (sem diferenciar maiúsculas/acentos; o comprimento do texto é preservado caractere a caractere)
+    const fold = t => [...t].map(c => c.normalize("NFD")[0].toLowerCase()).join("");
+    const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const hl = (label, k) => {
+      const at = k ? fold(label).indexOf(fold(k)) : -1;
+      return at < 0 ? esc(label) : esc(label.slice(0, at)) + "<mark>" + esc(label.slice(at, at + k.length)) + "</mark>" + esc(label.slice(at + k.length));
+    };
+    list.insertAdjacentHTML("afterend", '<div id="pal-hint" class="text-xs opacity-70 mt-2" aria-live="polite"></div>');
+    const hint = document.getElementById("pal-hint");
     const draw = () => {
       const k = q.value.trim().toLowerCase();
-      shown = items.filter(i => chemMatch(i.label, k)).slice(0, 8);
+      const all = items.filter(i => chemMatch(i.label, k));
+      shown = all.slice(0, 8);
       sel = Math.min(sel, Math.max(0, shown.length - 1));
-      list.innerHTML = shown.map((i, x) => `<button role="option" aria-selected="${x === sel}" data-i="${x}" class="menu-item w-full ${x === sel ? "pal-sel" : ""}">${i.label.replace(/</g, "&lt;")}</button>`).join("") || "<div class='opacity-70'>Nada encontrado.</div>";
+      hint.textContent = all.length ? `${shown.length < all.length ? `Mostrando ${shown.length} de ${all.length} · ` : `${all.length} resultado(s) · `}↑↓ navegar · Enter abrir · Esc fechar` : "";
+      list.innerHTML = shown.map((i, x) => `<button role="option" aria-selected="${x === sel}" data-i="${x}" class="menu-item w-full ${x === sel ? "pal-sel" : ""}">${hl(i.label, k)}</button>`).join("") || "<div class='opacity-70'>Nada encontrado.</div>";
     };
     const go = i => { if (!shown[i]) return; closeModal(); shown[i].run(); };
     q.addEventListener("input", () => { sel = 0; draw(); });
