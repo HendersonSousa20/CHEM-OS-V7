@@ -6,7 +6,7 @@
    - gera o service worker (cache versionado + lista de pré-cache calculada, nunca escrita à mão)
    - gera _headers (cache e segurança), robots.txt e build-info.json
    - confere orçamento de tamanho e imprime um relatório
-   Uso: npm run build   (variáveis opcionais: BUDGET_APP_KB, BUDGET_CSS_KB — tamanhos gzip; padrão do app: 256 KB, subiu de 240 na v18.7 com o shell do SO, as janelas do menu e o motor de áudio) */
+   Uso: npm run build   (variáveis opcionais: BUDGET_APP_KB, BUDGET_CSS_KB — tamanhos gzip; padrão do app: 200 KB desde a v18.12, com o guia separado, as janelas do menu e o motor de áudio) */
 "use strict";
 const fs = require("fs"), path = require("path"), crypto = require("crypto"), zlib = require("zlib"), cp = require("child_process");
 const { minify } = require("terser"), esbuild = require("esbuild"), acorn = require("acorn");
@@ -38,9 +38,10 @@ const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-s
 
   // 2) scripts na ordem do index.html
   const re = /<script src="(js\/[^"]+)"><\/script>[ \t]*\n?/g, srcs = [...html.matchAll(re)].map(m => m[1]);
+  const lazyRe = /<script type="text\/plain" data-lazy="(js\/[^"]+)"><\/script>[ \t]*\n?/g, lazy = [...html.matchAll(lazyRe)].map(m => m[1]);
   if (!srcs.length) fail("Nenhum <script src=\"js/...\"> encontrado no index.html.");
   const files = {}, seen = {};
-  for (const s of srcs) {
+  for (const s of [...srcs, ...lazy]) {
     if (!fs.existsSync(path.join(ROOT, s))) fail("Script ausente: " + s);
     const code = read(s); files[s] = code;
     // guarda: declarações globais duplicadas mudam de significado ao concatenar (a última função içada vence)
@@ -50,12 +51,19 @@ const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-s
     }
   }
   const rawBytes = Object.values(files).reduce((a, c) => a + Buffer.byteLength(c), 0);
-  const out = await minify(files, { ecma: 2020, compress: { passes: 2, ecma: 2020, toplevel: false }, mangle: { toplevel: false }, format: { comments: false }, sourceMap: { filename: "app.js", includeSources: true } });
+const appFiles = Object.fromEntries(srcs.map(s => [s, files[s]]));
+  const out = await minify(appFiles, { ecma: 2020, compress: { passes: 2, ecma: 2020, toplevel: false }, mangle: { toplevel: false }, format: { comments: false }, sourceMap: { filename: "app.js", includeSources: true } });
+  const gout = await minify(Object.fromEntries(lazy.map(s => [s, files[s]])), { ecma: 2020, compress: { passes: 2, ecma: 2020, toplevel: false }, mangle: { toplevel: false }, format: { comments: false }, sourceMap: { filename: "guide.js", includeSources: true } });
   if (!out.code) fail("A minificação não gerou código.");
   const appHash = sha(out.code), appName = `app.${appHash}.js`;
   put(`assets/${appName}`, out.code + `\n//# sourceMappingURL=${appName}.map\n`);
   put(`assets/${appName}.map`, out.map);
   let first = true; html = html.replace(re, (m, s) => { if (!first) return ""; first = false; return `<script src="assets/${appName}"></script>\n    `; });
+
+  const guideName = `guide.${sha(gout.code)}.js`;
+  put(`assets/${guideName}`, gout.code + `\n//# sourceMappingURL=${guideName}.map\n`);
+  put(`assets/${guideName}.map`, gout.map);
+  let firstLazy = true; html = html.replace(lazyRe, () => { if (!firstLazy) return ""; firstLazy = false; return `<script type="text/plain" data-lazy="assets/${guideName}"></script>\n    `; });
 
   // 3) CSS
   const crit = /<style id="critical-css">([\s\S]*?)<\/style>/.exec(html); if (!crit) fail("Bloco <style id=\"critical-css\"> não encontrado.");
@@ -85,18 +93,19 @@ const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-s
 
   // 7) cabeçalhos HTTP para hospedagem estática (Netlify/Cloudflare Pages); veja docs/DEPLOY.md para nginx
   put("_headers", `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\n  Cross-Origin-Opener-Policy: same-origin\n  Content-Security-Policy: ${CSP.concat(["frame-ancestors 'none'"]).join("; ")}\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n/icons/*\n  Cache-Control: public, max-age=604800\n/vendor/*\n  Cache-Control: public, max-age=604800\n/index.html\n  Cache-Control: no-cache\n/sw.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Cache-Control: no-cache\n`);
-  put("build-info.json", JSON.stringify({ name: pkg.name, version: pkg.version, builtAt: new Date().toISOString(), cache: `chemos-v${pkg.version}-${cacheId}`, app: appName, css: twName, scripts: srcs.length, precache: pre.length }, null, 2) + "\n");
+  put("build-info.json", JSON.stringify({ name: pkg.name, version: pkg.version, builtAt: new Date().toISOString(), cache: `chemos-v${pkg.version}-${cacheId}`, app: appName, css: twName, scripts: srcs.length + lazy.length, precache: pre.length }, null, 2) + "\n");
 
   // 8) relatório e orçamento
   const app = Buffer.from(fs.readFileSync(path.join(DIST, "assets", appName))), css = fs.readFileSync(path.join(DIST, "assets", twName)), idx = fs.readFileSync(path.join(DIST, "index.html"));
-  const B = { app: +(process.env.BUDGET_APP_KB || 256) * 1024, css: +(process.env.BUDGET_CSS_KB || 40) * 1024, html: +(process.env.BUDGET_HTML_KB || 60) * 1024 };
+  const B = { app: +(process.env.BUDGET_APP_KB || 200) * 1024, css: +(process.env.BUDGET_CSS_KB || 40) * 1024, html: +(process.env.BUDGET_HTML_KB || 60) * 1024 };
   console.log(`\nCHEM.OS ${pkg.version} → dist/  (${((Date.now() - t0) / 1000).toFixed(1)} s)\n`);
   console.log(`                       fonte  minificado      gzip    brotli  orçamento(gzip)`);
   console.log(`scripts (${String(srcs.length).padStart(2)} → 1)  ${kb(rawBytes)} ${kb(app.length)} ${kb(gz(app))} ${kb(br(app))}  ${(B.app / 1024).toFixed(0)} KB`);
+  console.log(`guia (sob demanda)  ${kb(gz(gout.code))} gzip`);
   console.log(`tailwind.css        ${kb(read("css/tailwind.css").length)} ${kb(css.length)} ${kb(gz(css))} ${kb(br(css))}  ${(B.css / 1024).toFixed(0)} KB`);
   console.log(`index.html          ${kb(read("index.html").length)} ${kb(idx.length)} ${kb(gz(idx))} ${kb(br(idx))}  ${(B.html / 1024).toFixed(0)} KB`);
   console.log(`\nRequisições da primeira carga: ${srcs.length + 3} → 3 (HTML, JS, CSS) + fontes   | pré-cache: ${pre.length} arquivos | cache: chemos-v${pkg.version}-${cacheId}`);
-  const over = [["scripts", gz(app), B.app], ["tailwind.css", gz(css), B.css], ["index.html", gz(idx), B.html]].filter(([, a, b]) => a > b);
+  const over = [["scripts", gz(app), B.app], ["guia", gz(gout.code), 100 * 1024], ["tailwind.css", gz(css), B.css], ["index.html", gz(idx), B.html]].filter(([, a, b]) => a > b);
   if (over.length) fail("Orçamento de tamanho excedido: " + over.map(([n, a, b]) => `${n} ${(a / 1024).toFixed(1)} KB > ${(b / 1024).toFixed(0)} KB`).join("; "));
   console.log("\n✔ Build concluído dentro do orçamento.");
 })().catch(e => fail(e && e.stack || String(e)));

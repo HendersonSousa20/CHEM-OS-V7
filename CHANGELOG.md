@@ -1,5 +1,19 @@
 # Changelog
 
+## 18.12 — Pacote inicial menor
+- O guia de estudos virou um arquivo separado (`assets/guide.<hash>.js`), carregado logo após a primeira tela. Orçamento do pacote inicial reduzido para 200 KB (gzip).
+- Diluição (módulo 5): zeros não mostram mais `NaN`/`Infinity`.
+
+## 18.11 — Laboratório de moléculas
+- Módulo 21: SMILES → desenho 2D, massa, logP, TPSA, pontes de H e Lipinski (OpenChemLib 9.26.0, local e sob demanda).
+
+## 18.10 — Revisão espaçada
+- Módulo 49: botão **Revisão de hoje** com o algoritmo FSRS (ts-fsrs 5.4.2, MIT, local e sob demanda).
+
+## 18.9 — Íons no balanceador e publicação no GitHub Pages
+- O balanceador conserva carga: aceita íons (`Fe^3+`, `MnO4^-`, `H+`), semirreações com `e-` e as setas `→`/`➔`.
+- O CI publica `dist/` no GitHub Pages (Settings ▸ Pages ▸ Source: **GitHub Actions**), ativando o service worker offline.
+
 ## 18.8 — Moléculas em 3D, reações e física
 Motor de moléculas reescrito (`js/core/mol-engine.js`). Detalhes em `docs/MOLECULAS.md`.
 - **Biblioteca real e maior:** 39 moléculas (antes 21) com **geometria 3D** gerada pelo RDKit (`tools/gen-molecules.py` → `js/data/molecule-lib.js`, 5,5 KB gzip): cafeína, ibuprofeno, nicotina, dopamina, vanilina, glicina, alanina, glicose, ureia, CO, SO₂, H₂S, HCl, H₂O₂, etano, eteno… Ângulos e comprimentos conferidos (benzeno C–C 1,39 Å e planar; água 0,962 Å e 104,4°). As massas vêm do mesmo `parseFormula` do módulo Massa molar.

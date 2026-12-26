@@ -18,6 +18,21 @@ jobs:
       - run: npm run test:dist
       - uses: actions/upload-artifact@v4
         with: { name: chemos-dist, path: dist, retention-days: 14 }
+  deploy:
+    # publica o build de produção (com o service worker offline) no GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [verify, full-scan]
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    concurrency: { group: pages, cancel-in-progress: false }
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: chemos-dist, path: dist }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: pages
+        uses: actions/deploy-pages@v4
   full-scan:
     # varreduras longas (entradas extremas e injeção de HTML nos 55 módulos) contra o build de produção
     runs-on: ubuntu-latest

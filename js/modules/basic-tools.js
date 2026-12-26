@@ -180,11 +180,12 @@
             let v2 = parseFloat(document.getElementById("d-v2").value);
             const out = document.getElementById("dilution-result");
 
-            if (isNaN(v1)) out.innerHTML = `V1 = <strong>${((c2 * v2) / c1).toFixed(3)} mL</strong>`;
-            else if (isNaN(c1)) out.innerHTML = `C1 = <strong>${((c2 * v2) / v1).toFixed(3)}</strong>`;
-            else if (isNaN(c2)) out.innerHTML = `C2 = <strong>${((c1 * v1) / v2).toFixed(3)}</strong>`;
-            else if (isNaN(v2)) out.innerHTML = `V2 = <strong>${((c1 * v1) / c2).toFixed(3)} mL</strong>`;
-            else out.innerHTML = `<span class="text-yellow-400">Deixe exatamente um campo vazio.</span>`;
+            const empty = [c1, v1, c2, v2].filter(isNaN).length;
+            if (empty !== 1) { out.innerHTML = `<span class="text-yellow-400">Deixe exatamente um campo vazio.</span>`; return; }
+            const [label, value, unit] = isNaN(v1) ? ["V1", (c2 * v2) / c1, " mL"] : isNaN(c1) ? ["C1", (c2 * v2) / v1, ""]
+                : isNaN(c2) ? ["C2", (c1 * v1) / v2, ""] : ["V2", (c1 * v1) / c2, " mL"];
+            out.innerHTML = isFinite(value) ? `${label} = <strong>${value.toFixed(3)}${unit}</strong>`
+                : `<span class="text-yellow-400">O valor que divide a conta não pode ser zero.</span>`;
         }
 
         async function autoFetchPka() {

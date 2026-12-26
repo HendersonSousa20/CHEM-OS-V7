@@ -20,9 +20,12 @@ check("html: versão visível = package.json", html.includes("CHEM.OS v" + pkg.v
 const app = scripts[0];
 const code = fs.readFileSync(path.join(DIST, app)); const body = code.toString().replace(/\n\/\/# sourceMappingURL=[^\n]*\n?$/, "");
 check("pacote: hash do nome = hash do conteúdo", app.includes(sha(body)), app + " vs " + sha(body));
-check("pacote: mapa de fontes existe e cobre os scripts", ex(app + ".map") && JSON.parse(rd(app + ".map")).sources.length >= 70);
+check("pacote: mapa de fontes existe e cobre os scripts", ex(app + ".map") && JSON.parse(rd(app + ".map")).sources.length >= 60);
 check("pacote: sem 'use strict' global que mudaria o escopo", !/^["']use strict["']/.test(body.trim()));
-check("pacote: nomes globais chamados por onclick continuam presentes (a bateria no navegador confirma que existem)", ["renderTool", "renderHome", "runMolarMass", "showToast", "gcSelectTopic"].every(n => new RegExp("\\b" + n + "\\b").test(body)));
+const guide = (html.match(/data-lazy="(assets\/guide\.[0-9a-f]{10}\.js)"/) || [])[1];
+check("guia: arquivo sob demanda existe", !!guide && ex(guide), String(guide));
+const both = body + (guide ? rd(guide) : "");
+check("pacote: nomes globais chamados por onclick continuam presentes (a bateria no navegador confirma que existem)", ["renderTool", "renderHome", "runMolarMass", "showToast", "gcSelectTopic"].every(n => new RegExp("\\b" + n + "\\b").test(both)));
 
 const sw = rd("sw.js"), pre = JSON.parse(/const PRECACHE = (\[[\s\S]*?\]);/.exec(sw)[1]);
 check("sw: nome de cache com a versão", new RegExp(`chemos-v${pkg.version.replace(/\./g, "\\.")}-[0-9a-f]{8}`).test(sw) && sw.includes(info.cache));

@@ -9,7 +9,7 @@
   function enhanceHome() {
     var hero = sc.querySelector(".font-bold.leading-none"); if (!hero || hero.dataset.v11) return;
     hero.dataset.v11 = "1"; hero.classList.add("hero-title");
-    var items = sc.querySelectorAll(".menu-item"), topics = typeof GC_TOPICS !== "undefined" ? GC_TOPICS.length : 16;
+    var items = sc.querySelectorAll(".menu-item"), topics = typeof GC_TOPICS !== "undefined" ? GC_TOPICS.length : 41;
     var sub = hero.nextElementSibling;
     var rib = document.createElement("div"); rib.className = "hero-ribbon";
     ["" + items.length + " módulos", topics + " tópicos de estudo", "100% no navegador", "funciona offline", "sem cadastro"].forEach(function (t) { var s = document.createElement("span"); s.textContent = t; rib.appendChild(s); });

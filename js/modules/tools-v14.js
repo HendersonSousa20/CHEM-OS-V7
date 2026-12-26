@@ -12,6 +12,30 @@
   const setE = o => { try { localStorage.setItem(KE, JSON.stringify(o)); } catch (e) { /* armazenamento bloqueado */ } };
 
   /* ---------- 49: revisão inteligente ---------- */
+  // Revisão espaçada (FSRS): um cartão por pergunta, com a data em que ela deve voltar.
+  const KF = "chemos14-review-fsrs";
+  const getF = () => { try { return JSON.parse(localStorage.getItem(KF) || "{}"); } catch (e) { return {}; } };
+  const isDue = c => c && Date.parse(c.due) <= Date.now();
+  function schedule(id, good) {
+    const F = window.FSRS; if (!F) return "";
+    const all = getF(), now = new Date();
+    const card = F.fsrs().next(all[id] || F.createEmptyCard(now), now, good ? F.Rating.Good : F.Rating.Again).card;
+    all[id] = card;
+    try { localStorage.setItem(KF, JSON.stringify(all)); } catch (e) { return ""; }
+    const days = Math.round((new Date(card.due) - now) / 864e5);
+    return days < 1 ? " Volta ainda hoje." : ` Volta em ${days} dia(s).`;
+  }
+  // Primeiro as vencidas (mais atrasadas antes); o que sobrar da rodada é preenchido com perguntas novas.
+  window.startToday14 = function () {
+    const area = $("v-area"), key = $("v-s").value, n = parseInt($("v-n").value);
+    window.loadFsrs().then(() => {
+      const cards = getF(), pool = key ? allQ(key) : topicsList().flatMap(t => allQ(t.key));
+      const due = pool.filter(x => isDue(cards[x.id])).sort((a, b) => Date.parse(cards[a.id].due) - Date.parse(cards[b.id].due)).slice(0, n);
+      const qs = due.concat(sample(pool.filter(x => !cards[x.id]), n - due.length, {}));
+      if (!qs.length) { area.textContent = "Tudo em dia neste escopo. Volte mais tarde."; return; }
+      session = { qs, i: 0, ok: 0, wrong: [] }; showQ();
+    }).catch(() => { area.textContent = "Não foi possível carregar a revisão espaçada. Use COMEÇAR."; });
+  };
   let session = null;
   const topicsList = () => (typeof GC_TOPICS !== "undefined" ? GC_TOPICS : []);
   const allQ = key => { const t = topicsList().find(x => x.key === key); return t ? [...(GC_QUIZZES[key] || []), ...((GC_EXTRA[key] || {}).q || [])].map((q, i) => ({ id: key + "#" + i, key, title: t.title, q })) : []; };
@@ -27,15 +51,22 @@
     return `<div class="dos-border p-2 mb-3 text-sm"><div class="font-bold mb-1">Desempenho nas últimas ${last.length} rodadas (média geral ${avg} %)</div>` + last.map(x => { const p = Math.round(100 * x.ok / x.n), d = new Date(x.d); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} · ${x.ok}/${x.n} ${"█".repeat(Math.round(p / 5))}${"░".repeat(20 - Math.round(p / 5))} ${p} %`; }).join("<br>") + "</div>";
   }
   function r49() {
+    if (!window.GUIDE_READY) {
+      const screen = $("screen-content"), wait = "Carregando o guia…"; screen.textContent = wait;
+      window.loadGuide().then(() => { if (screen.textContent === wait) r49(); }).catch(() => { if (screen.textContent === wait) screen.textContent = "Não foi possível carregar o guia. Abra o módulo de novo."; });
+      return;
+    }
+    window.loadFsrs().catch(() => {});
+    const dueNow = Object.values(getF()).filter(isDue).length;
     const errs = getE(), byTopic = {}; Object.keys(errs).forEach(id => { if (errs[id] > 0) { const k = id.split("#")[0]; byTopic[k] = (byTopic[k] || 0) + errs[id]; } });
     const worst = Object.keys(byTopic).sort((a, b) => byTopic[b] - byTopic[a]).slice(0, 3).map(k => { const t = topicsList().find(x => x.key === k); return t ? `${t.title.replace(/^\d+\.\s*/, "")} (${byTopic[k]})` : ""; }).filter(Boolean);
     page("49. REVISÃO INTELIGENTE", `<p class="text-sm mb-2">Sorteia perguntas dos tópicos do guia (módulo 24), dando mais peso às que você já errou. Os erros ficam só neste navegador.</p>
       <div class="dos-border p-2 mb-3 text-sm">${worst.length ? "Mais errados: " + worst.join("; ") : "Sem histórico de erros ainda. Comece uma rodada."}</div>${histHtml()}
       ${grid(`<label class="text-sm">Escopo<select id="v-s" class="dos-input w-full p-1"><option value="">Todos os tópicos (${topicsList().length})</option>${topicsList().map(t => `<option value="${t.key}">${t.title}</option>`).join("")}</select></label>
         <label class="text-sm">Perguntas<select id="v-n" class="dos-input w-full p-1"><option>5</option><option selected>10</option><option>20</option></select></label>`, 2)}
-      <div class="flex flex-wrap gap-2 mb-3"><button class="dos-btn" onclick="startRev14(false)">COMEÇAR</button><button class="dos-btn" onclick="startRev14(true)">SÓ OS QUE ERREI</button><button class="dos-btn" onclick="clearRev14()">ZERAR HISTÓRICO</button></div><div id="v-area" role="region" aria-label="Rodada de revisão"></div>`);
+      <div class="flex flex-wrap gap-2 mb-3"><button class="dos-btn" onclick="startToday14()">REVISÃO DE HOJE (${dueNow} vencidas)</button><button class="dos-btn" onclick="startRev14(false)">COMEÇAR</button><button class="dos-btn" onclick="startRev14(true)">SÓ OS QUE ERREI</button><button class="dos-btn" onclick="clearRev14()">ZERAR HISTÓRICO</button></div><div id="v-area" role="region" aria-label="Rodada de revisão"></div>`);
   }
-  window.clearRev14 = function () { if (confirm("Apagar o histórico de erros da revisão?")) { setE({}); r49(); } };
+  window.clearRev14 = function () { if (confirm("Apagar o histórico de erros da revisão?")) { setE({}); try { localStorage.removeItem(KF); } catch (e) { /* armazenamento bloqueado */ } r49(); } };
   window.startRev14 = function (onlyWrong) {
     const key = $("v-s").value, n = parseInt($("v-n").value), errs = getE();
     let pool = key ? allQ(key) : topicsList().flatMap(t => allQ(t.key));
@@ -63,7 +94,7 @@
         card.querySelectorAll("button").forEach(x => x.disabled = true);
         const e = getE(), good = o.k === it.q.correct;
         if (good) { s.ok++; if (e[it.id]) e[it.id]--; b.textContent = "✔ " + b.textContent; } else { e[it.id] = (e[it.id] || 0) + 1; s.wrong.push(it.title); b.textContent = "✘ " + b.textContent; }
-        setE(e); fb.innerHTML = (good ? "Correto. " : "Incorreto. ") + (it.q.explain || "");
+        setE(e); const when = schedule(it.id, good); fb.innerHTML = (good ? "Correto. " : "Incorreto. ") + (it.q.explain || "") + when;
         const nx = document.createElement("button"); nx.className = "dos-btn mt-2"; nx.textContent = s.i + 1 < s.qs.length ? "PRÓXIMA" : "VER RESULTADO"; nx.onclick = () => { s.i++; showQ(); }; fb.append(document.createElement("br"), nx); nx.focus();
       };
       card.append(b);

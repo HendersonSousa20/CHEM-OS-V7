@@ -96,6 +96,7 @@
                             <input id="eq-input" type="text" class="dos-input flex-grow p-1 text-sm" value="K4[Fe(CN)6] + KMnO4 + H2SO4 -> KHSO4 + Fe2(SO4)3 + MnSO4 + HNO3 + CO2 + H2O">
                             <button onclick="runBalancer()" class="dos-btn">BALANCIAR</button>
                         </div>
+                        <div class="text-xs opacity-80 mb-2">Aceita íons e elétrons. Use ^ para a carga: Fe^3+ + Sn^2+ -&gt; Fe^2+ + Sn^4+ · MnO4^- · e^-</div>
                         <div id="eq-result" class="dos-border p-3 text-sm">Clique em BALANCIAR para processar a matriz estequiométrica...</div>
                     `;
                     break;
@@ -525,7 +526,9 @@
                         <p class="text-xs mb-3 opacity-80">41 tópicos de Química Geral, no formato de caderno de estudos: diagrama, notas resumidas, fórmula-chave, macete para lembrar, dois exemplos resolvidos, glossário e um mini-quiz de 5 perguntas (ordem embaralhada a cada tentativa) — para aproveitar melhor as ferramentas mais avançadas do site. Seu progresso fica salvo entre sessões.</p>
                         <div id="gc-content"></div>
                     `;
-                    gcInit();
+                    if (window.GUIDE_READY) gcInit();
+                    else window.loadGuide().then(() => { if (document.getElementById("gc-content")) gcInit(); })
+                        .catch(() => { const box = document.getElementById("gc-content"); if (box) box.textContent = "Não foi possível carregar o guia. Verifique a conexão e abra o módulo de novo."; });
                     break;
                 case 25:
                     screen.innerHTML = `

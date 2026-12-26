@@ -120,18 +120,50 @@
             return solution;
         }
 
+        /* Separa uma espécie da sua carga: Fe^3+, SO4^2-, Fe2+, MnO4-, H+, e-.
+           Sem "^", dígitos finais só são carga em íon de um único elemento (Fe2+);
+           nos demais são índice (NO3-, NH4+). */
+        function splitCharge(species) {
+            let m = species.match(/\^(\d*)([+-])$/) || species.match(/^[A-Z][a-z]?(\d+)([+-])$/);
+            let digits = "", sign = "";
+            if (m) { digits = m[1]; sign = m[2]; }
+            else if ((m = species.match(/([+-])$/))) sign = m[1];
+            if (!sign) return { formula: species, charge: 0 };
+            const cut = m[0].startsWith("^") ? m[0].length : digits.length + 1;
+            return { formula: species.slice(0, -cut), charge: (sign === "+" ? 1 : -1) * (Number(digits) || 1) };
+        }
+
+        // Um "+" é carga (e não separador) se vem depois de "^n", antes de outro "+" ou no fim do lado.
+        function splitSpecies(side) {
+            const out = [];
+            let current = "";
+            for (let i = 0; i < side.length; i++) {
+                const isSeparator = side[i] === "+" && !/\^\d*$/.test(current) && i + 1 < side.length && side[i + 1] !== "+";
+                if (isSeparator) { out.push(current); current = ""; }
+                else current += side[i];
+            }
+            out.push(current);
+            return out.filter(Boolean);
+        }
+
         function balanceChemicalEquation(equationStr) {
-            let eq = equationStr.replace(/\s+/g, '');
-            let sides = eq.split(/->|=/);
+            let eq = equationStr.replace(/\s+/g, '').replace(/[−–]/g, '-');
+            let sides = eq.split(/->|=|→|➔/);
             if (sides.length !== 2) throw new Error("A equação deve conter '->' ou '='.");
 
-            let leftComps = sides[0].split('+').filter(Boolean);
-            let rightComps = sides[1].split('+').filter(Boolean);
+            let leftComps = splitSpecies(sides[0]);
+            let rightComps = splitSpecies(sides[1]);
             let allComps = [...leftComps, ...rightComps];
             let numReactants = leftComps.length;
             let n = allComps.length;
 
-            let parsedComps = allComps.map(c => parseFormula(c).counts);
+            // A carga entra no sistema como mais uma grandeza conservada (a "linha da carga").
+            let parsedComps = allComps.map(c => {
+                const { formula, charge } = splitCharge(c);
+                const counts = formula === "e" ? {} : { ...parseFormula(formula).counts };
+                if (charge) counts["carga"] = charge;
+                return counts;
+            });
             let elements = Array.from(new Set(parsedComps.flatMap(c => Object.keys(c))));
             let m = elements.length;
 

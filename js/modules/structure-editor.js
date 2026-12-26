@@ -21,6 +21,7 @@
         function initStructureEditor() {
             seCanvas = document.getElementById("structure-canvas");
             if (!seCanvas) return;
+            addSmilesPanel();
             seCtx = seCanvas.getContext("2d");
 
             // Cada abertura do módulo começa com uma tela em branco.
@@ -325,4 +326,45 @@
             link.download = "estrutura-chemos.png";
             link.href = seCanvas.toDataURL("image/png");
             link.click();
+        }
+
+        /* Laboratório de moléculas: SMILES → desenho 2D e propriedades (OpenChemLib, carregado sob demanda). */
+        const SMILES_EXAMPLES = { "Aspirina": "CC(=O)Oc1ccccc1C(=O)O", "Cafeína": "Cn1cnc2c1c(=O)n(C)c(=O)n2C", "Ibuprofeno": "CC(C)Cc1ccc(cc1)C(C)C(=O)O", "Etanol": "CCO" };
+
+        function addSmilesPanel() {
+            if (document.getElementById("smiles-lab")) return;
+            const box = document.createElement("div");
+            box.id = "smiles-lab";
+            box.className = "dos-border p-3 mt-3 text-sm";
+            box.innerHTML = `<div class="font-bold mb-1">LABORATÓRIO DE MOLÉCULAS</div>
+                <label for="smiles-input" class="block text-xs mb-1">Digite um SMILES ou escolha um exemplo</label>
+                <div class="flex gap-2 mb-2"><input id="smiles-input" type="text" class="dos-input flex-grow p-1" spellcheck="false" autocapitalize="off"><button class="dos-btn" onclick="runSmiles()">DESENHAR</button></div>
+                <div class="flex flex-wrap gap-1 mb-2">${Object.keys(SMILES_EXAMPLES).map(n => `<button class="dos-btn" onclick="runSmiles('${n}')">${n}</button>`).join("")}</div>
+                <div id="smiles-result" aria-live="polite"></div>`;
+            document.getElementById("screen-content").appendChild(box);
+        }
+
+        function runSmiles(example) {
+            const input = document.getElementById("smiles-input"), out = document.getElementById("smiles-result");
+            if (!input || !out) return;
+            if (example) input.value = SMILES_EXAMPLES[example];
+            const smiles = input.value.trim();
+            if (!smiles) { out.textContent = "Digite um SMILES, por exemplo CCO."; return; }
+            // O OpenChemLib é tolerante: "C((" viraria metano sem aviso. Confere os pares antes.
+            let flat = smiles, before;
+            do { before = flat; flat = flat.replace(/\([^()[\]]*\)|\[[^()[\]]*\]/g, ""); } while (flat !== before);
+            if (/[()[\]]/.test(flat)) { out.textContent = "Parênteses ou colchetes sem par. Confira o SMILES."; return; }
+            out.textContent = "Carregando…";
+            window.loadOpenChemLib().then(OCL => {
+                let mol;
+                try { mol = OCL.Molecule.fromSmiles(smiles); }
+                catch (e) { out.textContent = "Não entendi esse SMILES. Confira parênteses e números de anel."; return; }
+                const p = new OCL.MoleculeProperties(mol), f = mol.getMolecularFormula();
+                const br = v => v.toFixed(2).replace(".", ",");
+                const rules = [f.relativeWeight <= 500, p.logP <= 5, p.donorCount <= 5, p.acceptorCount <= 10].filter(ok => !ok).length;
+                const rows = [["Fórmula", f.formula], ["Massa molar", br(f.relativeWeight) + " g/mol"], ["logP estimado", br(p.logP)], ["Área polar (TPSA)", br(p.polarSurfaceArea) + " Å²"],
+                    ["Doadores / aceptores de H", p.donorCount + " / " + p.acceptorCount], ["Ligações rotacionáveis", p.rotatableBondCount], ["Regra de Lipinski", rules + " violação(ões)"]];
+                out.innerHTML = `<div style="background:#fff;max-width:320px" role="img" aria-label="Estrutura 2D de ${escapeHTML(f.formula)}">${mol.toSVG(320, 240)}</div>
+                    <table class="mt-2">${rows.map(r => `<tr><td class="pr-3 opacity-80">${r[0]}</td><td class="font-bold">${escapeHTML(String(r[1]))}</td></tr>`).join("")}</table>`;
+            }).catch(() => { out.textContent = "Não foi possível carregar a biblioteca. Verifique a conexão e tente de novo."; });
         }

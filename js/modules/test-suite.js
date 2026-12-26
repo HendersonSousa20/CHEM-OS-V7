@@ -45,6 +45,21 @@
                 expected: JSON.stringify([10, 122, 299, 162, 5, 122, 60, 60, 188])
             },
             {
+                name: "Balanceador: redox iônico em meio ácido",
+                run: () => JSON.stringify(balanceChemicalEquation("MnO4^- + Fe^2+ + H^+ -> Mn^2+ + Fe^3+ + H2O").coeffs),
+                expected: JSON.stringify([1, 5, 8, 1, 5, 4])
+            },
+            {
+                name: "Balanceador: conserva carga, não só átomos",
+                run: () => JSON.stringify(balanceChemicalEquation("Fe^3+ + Sn^2+ -> Fe^2+ + Sn^4+").coeffs),
+                expected: JSON.stringify([2, 1, 2, 1])
+            },
+            {
+                name: "Balanceador: semirreação com elétrons",
+                run: () => JSON.stringify(balanceChemicalEquation("Cr2O7^2- + H+ + e- -> Cr3+ + H2O").coeffs),
+                expected: JSON.stringify([1, 14, 6, 2, 7])
+            },
+            {
                 name: "Balanceador: combustão do propano C3H8 + O2 -> CO2 + H2O",
                 run: () => JSON.stringify(balanceChemicalEquation("C3H8+O2->CO2+H2O").coeffs),
                 expected: JSON.stringify([1, 5, 3, 4])

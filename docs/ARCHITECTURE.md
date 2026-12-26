@@ -49,7 +49,7 @@ Os arquivos `ux-*.js`, `ui-*.js` e `v8-extras.js` **pós-processam** as telas j�
 2. Minifica os scripts na ordem do `index.html` com Terser (**sem renomear nomes de topo**) e gera `assets/app.<hash>.js` + mapa de fontes.
 3. Minifica o CSS (`esbuild`), insere CSP, `referrer` e *preload* das fontes principais.
 4. Gera `sw.js` a partir de `scripts/sw.template.js` com o pré-cache **calculado** e o nome do cache derivado do conteúdo.
-5. Gera `_headers` (cache e segurança), `robots.txt` e `build-info.json`; confere o orçamento de tamanho (gzip: scripts 240 KB, CSS 40 KB, HTML 60 KB).
+5. Gera `_headers` (cache e segurança), `robots.txt` e `build-info.json`; confere o orçamento de tamanho (gzip: scripts 200 KB, CSS 40 KB, HTML 60 KB).
 
 O service worker da raiz (`sw.js`) é **só de desenvolvimento**: não guarda nada em cache.
 
@@ -59,6 +59,6 @@ Todas as suítes usam jsdom e leem a URL de `CHEMOS_BASE`. `scripts/test.js` sob
 
 ## Dívidas conhecidas
 
-- O guia de estudos (`js/data/gc-*.js`, ~80 KB gzip) poderia ser carregado sob demanda; hoje faz parte do pacote inicial.
+- O guia de estudos é carregado à parte (`script[data-lazy]` no `index.html`, `window.loadGuide()`); código novo do guia deve entrar nessa lista.
 - `index.html` mistura marcação e o bloco de CSS gerado.
 - Muitos templates usam `onclick` em linha, o que obriga a CSP a manter `'unsafe-inline'` em `script-src`.
