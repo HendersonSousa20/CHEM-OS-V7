@@ -44,7 +44,8 @@
   };
 
   window.addEventListener("hashchange", () => {
-    if (location.hash === route) return;
+    if (location.hash === route && !window.__offRoute) return; // __offRoute: tela fora das rotas (modo Atividade)
+    window.__offRoute = false;
     const m = location.hash.match(/^#\/m\/(\d+)(?:\?.*)?$/);
     if (m && parseModuleNumber(m[1]) !== null) renderTool(+m[1]); else renderHome();
   });

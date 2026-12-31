@@ -95,7 +95,7 @@ let ok = 0, bad = 0; const check = (n, c, info = "") => { c ? ok++ : bad++; cons
   await stepCase("massa molar (K₄[Fe(CN)₆] = 368,3)", 3, { "molar-input": "K4[Fe(CN)6]" }, "runMolarMass", "368,3");
   await stepCase("termoquímica (ΔG° = −817,8 kJ/mol)", 9, { "thermo-eq": "CH4(g) + 2O2(g) -> CO2(g) + 2H2O(l)", "thermo-temp": "298.15" }, "runThermochemistry", "817,8");
   await stepCase("Kc (N₂ + 3H₂ ⇌ 2NH₃ → 0,023704)", 15, { "eq-kc-eq": "N2 + 3H2 -> 2NH3", "eq-kc-concs": "0.5, 1.5, 0.2" }, "runEquilibriumKc", "0,023704");
-  await stepCase("estequiometria (H₂ + O₂ → H₂O; limitante O₂; 22,52 g)", 8, { "stoich-eq": "2H2 + O2 -> 2H2O", "stoich-masses": "4,20", "stoich-actual": "" }, "runStoichiometry", "Reagente limitante: O2");
+  await stepCase("estequiometria (H₂ + O₂ → H₂O; limitante O₂; 22,52 g)", 8, { "stoich-eq": "2H2 + O2 -> 2H2O", "stoich-masses": "4; 20", "stoich-actual": "" }, "runStoichiometry", "Reagente limitante: O2");
   w.showAbout(); check("sobre e limitações abre com fontes e avisos", /Pauling/.test(txt("modal-body")) && /OPSIN/.test(txt("modal-body")) && /revis/.test(txt("modal-body"))); w.closeModal();
   w.showSettings(); check("ajustes tem botão Sobre", !!d.querySelector('#settings-body [data-act="about"]')); w.closeModal();
   w.renderTool(5); await sleep(100); ["d-c1", "d-v1", "d-c2", "d-v2"].forEach(k => d.getElementById(k).value = ""); w.runDilution(); await sleep(400);

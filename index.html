@@ -988,6 +988,101 @@ body.os-focus > header, body.os-focus > footer, body.os-focus > #mobile-nav { di
 /* v18.8 — chips de estilo/reações só em telas largas (a faixa de selos já é longa no celular) */
 @media (max-width: 899px) { .mol-chip-desk { display: none; } }
 
+/* v18.23 — acabamento: texto corrido suave, superfície quase preta e cantos consistentes. */
+:root { --bg-color: #080d0a; }
+/* O verde/âmbar vivo fica nos títulos e controles; parágrafos usam um tom claro, que cansa menos. */
+body:not(.theme-paper) #screen-content :is(p, li, td, summary + *, .text-xs, .text-sm):not(button, a, .dos-btn, [class*="text-red"], [class*="text-yellow"]) { color: color-mix(in srgb, var(--text-color) 30%, #dfe5e1); }
+#screen-content :is(p, li) { line-height: 1.5; }
+body .dos-btn, body .dos-input, body .dos-border { border-radius: .5rem !important; }
+.dos-btn { transition: background-color .12s, color .12s; }
+:is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+@media (pointer: coarse) { #start-paths ~ .text-xs { display: none; } }
+
+/* Laboratório virtual no celular: bureta e frasco lado a lado, para os botões caberem na mesma tela. */
+@media (max-width: 767px) {
+  #ge-drop-zone { width: 100% !important; display: grid !important; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: 1fr; justify-items: center; align-items: end; gap: .25rem; }
+  #ge-drop-zone > .dos-border { height: 72px !important; }
+  #ge-flask-svg { width: 72px; height: 72px; }
+}
+
+/* Ícones SVG */
+.ico { display: inline-block; width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; margin-right: .4em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.os-ico .ico { width: 1.9rem; height: 1.9rem; margin: 0; }
+button[onclick="renderHome()"] > .ico, button[onclick="openPalette()"] > .ico, button[onclick="showProgress()"] > .ico, button[onclick="showSettings()"] > .ico { margin-inline: auto; }
+nav button > .ico { display: block; width: 1.4rem; height: 1.4rem; margin: 0 auto; }
+
+/* v18.28 — conteúdo primeiro no celular. */
+@media (max-width: 640px) {
+  /* Os botões de janela não têm função útil numa tela pequena; o título do módulo já aparece abaixo. */
+  #screen-content > .os-titlebar, #screen-content > .crumb { display: none; }
+  /* Voltar e ações ficam à mão durante a rolagem. */
+  #screen-content > .os-titlebar + div { position: sticky; top: -.75rem; z-index: 5; background: var(--bg-color); padding: .5rem 0; }
+  #screen-content > #start-paths, #start-paths { border: 0; padding: 0; }
+  #start-paths::before, #start-paths::after { display: none; }
+  .os-pane[data-pane="welcome"], .os-dock > button:first-of-type, .os-dock-tile { display: none !important; }
+  #start-paths { background: none !important; }
+  /* 16 px evita que o iPhone dê zoom ao tocar num campo. */
+  .dos-input, input, select, textarea { font-size: max(16px, 1rem); }
+}
+.os-app, .dos-btn, .map-tile { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (prefers-reduced-motion: no-preference) {
+  .os-app, .dos-btn, .map-tile { transition: transform .1s, background-color .12s, color .12s; }
+  .os-app:active, .dos-btn:active, .map-tile:active { transform: scale(.96); }
+}
+.map-tile { overflow-wrap: anywhere; hyphens: auto; }
+
+/* v18.30 — casca de sistema no celular: barra de status, área de trabalho sem moldura e dock flutuante. */
+@media (max-width: 640px) {
+  body header[role="banner"] { border: 0 !important; border-bottom: 1px solid color-mix(in srgb, var(--text-color) 25%, transparent) !important; border-radius: 0; box-shadow: none; background: transparent; padding: .25rem .5rem .5rem; margin-bottom: .25rem; }
+  header[role="banner"] > :not(:first-child):not(#clock) { display: none !important; }
+  header[role="banner"] > :first-child > button { display: none; }
+  header[role="banner"] > #clock { display: block !important; font-variant-numeric: tabular-nums; opacity: .85; }
+  body main#viewport { border: 0 !important; box-shadow: none; background: transparent; padding: .25rem .25rem 1rem; }
+  main#viewport::before, main#viewport::after { display: none; }
+  #screen-content > .text-5xl { font-size: 1.75rem; margin-bottom: .25rem; }
+  #screen-content > .text-5xl + div { border: 0; padding: 0; }
+  #screen-content > .text-5xl + div > .text-xl { font-size: .9rem; font-weight: 400; opacity: .8; }
+  body #start-paths > .dos-btn:first-child { border-radius: 999px !important; justify-content: flex-start; }
+  #os-clock { font-size: .8rem; opacity: .7; text-align: center; margin: .25rem 0 .75rem; }
+  .os-ico { border: 1px solid color-mix(in srgb, var(--text-color) 35%, transparent) !important; border-radius: 1.1rem !important; width: 3.75rem !important; height: 3.75rem !important;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--text-color) 22%, var(--bg-color)), color-mix(in srgb, var(--text-color) 6%, var(--bg-color))); box-shadow: 0 6px 14px rgb(0 0 0 / .35); }
+  .os-name { color: color-mix(in srgb, var(--text-color) 30%, #dfe5e1); }
+  body.theme-paper .os-name { color: var(--text-color); }
+  nav:has(> button[onclick="showSettings()"]) { left: .75rem !important; right: .75rem !important; bottom: calc(.5rem + env(safe-area-inset-bottom, 0px)) !important; border: 1px solid color-mix(in srgb, var(--text-color) 30%, transparent) !important; border-radius: 1.25rem; box-shadow: 0 8px 24px rgb(0 0 0 / .45); overflow: hidden; background: color-mix(in srgb, var(--text-color) 8%, var(--bg-color)) !important; }
+  nav button[aria-current="page"] { background: color-mix(in srgb, var(--text-color) 18%, transparent); }
+}
+@media (max-width: 640px) {
+  /* O nome já está na barra de status; as janelas viram cartões. */
+  #screen-content > .text-5xl { display: none; }
+  .os-pane > :first-child button { display: none !important; }
+  .os-pane { border: 1px solid color-mix(in srgb, var(--text-color) 25%, transparent) !important; border-radius: 1rem !important; overflow: hidden; margin-bottom: .75rem; }
+  .os-pane > :first-child { border: 0 !important; }
+  .os-dock { border: 0 !important; background: transparent !important; }
+  .os-dock > button { border-radius: 999px !important; }
+  .map-tile, .track-step { border-radius: .75rem !important; }
+}
+/* Listas longas não podem empurrar a tela para o lado. */
+#screen-content select, #screen-content input { max-width: 100%; }
+#screen-content .flex > .dos-border { min-width: 0; max-width: 100%; }
+
+/* v18.32 — área de trabalho no computador: centrada e com largura de leitura confortável. */
+@media (min-width: 1024px) {
+  #screen-content { max-width: 72rem; margin-inline: auto; }
+  #screen-content:not(:has(#start-paths)) { max-width: 58rem; }
+  #screen-content:has(#start-paths) > .text-5xl, #screen-content:has(#start-paths) > .text-5xl + div { text-align: center; border: 0; }
+  body #start-paths { border: 0 !important; background: none !important; text-align: center; max-width: 36rem; margin-inline: auto; }
+  #start-paths::before, #start-paths::after { display: none; }
+  body #start-paths > .dos-btn:first-child { border-radius: 999px !important; }
+  #start-paths .os-grid { margin-inline: auto; }
+  .os-ico { border-width: 1px !important; border-radius: 1.1rem !important; background: linear-gradient(160deg, color-mix(in srgb, var(--text-color) 20%, var(--bg-color)), color-mix(in srgb, var(--text-color) 5%, var(--bg-color))); box-shadow: 0 6px 14px rgb(0 0 0 / .35); }
+  .os-app { transition: transform .12s; }
+  .os-app:hover { transform: translateY(-3px); }
+  .os-pane[data-pane="welcome"], .os-dock > button:first-of-type, #welcome-box { display: none !important; }
+  .os-pane { border-radius: .9rem !important; overflow: hidden; }
+  .map-tile { border-radius: .6rem !important; }
+}
+@media (prefers-reduced-motion: reduce) { .os-app:hover { transform: none; } }
+
     </style>
     <link rel="stylesheet" href="css/tailwind.css">
 </head>
@@ -1002,8 +1097,8 @@ body.os-focus > header, body.os-focus > footer, body.os-focus > #mobile-nav { di
     <header class="dos-border p-2 mb-2 flex flex-wrap justify-between items-center text-xs md:text-sm bg-black/40" role="banner">
         <div class="font-bold tracking-wider flex items-center gap-2"><button onclick="renderHome()" class="dos-btn" aria-label="Voltar ao menu principal">[MENU]</button> <span class="brand-tile" aria-hidden="true" data-z="76">Os</span> CHEM.OS v18</div>
         <div>SYS: <span id="sys-status" class="animate-pulse text-green-400">ONLINE</span></div>
-        <div><span class="hl">AUDIO:</span> <button id="sound-btn" onclick="toggleSound()" class="underline" aria-pressed="false" aria-label="Ativar ou desativar sons da interface">[OFF]</button></div>
-        <div><span class="hl">CRT:</span> <button id="crt-btn" onclick="toggleCRT()" class="underline" aria-label="Ativar ou desativar o efeito visual CRT">[TOGGLE]</button></div>
+        <div><span class="hl" id="lbl-audio">ÁUDIO:</span> <button id="sound-btn" aria-labelledby="lbl-audio sound-btn" onclick="toggleSound()" class="underline" aria-pressed="false">[OFF]</button></div>
+        <div><span class="hl" id="lbl-crt">CRT:</span> <button id="crt-btn" aria-labelledby="lbl-crt crt-btn" onclick="toggleCRT()" class="underline" title="Liga ou desliga o efeito de tela antiga">[EFEITO]</button></div>
         <div id="clock" aria-hidden="true">00:00:00</div>
     </header>
 
@@ -1055,6 +1150,8 @@ body.os-focus > header, body.os-focus > footer, body.os-focus > #mobile-nav { di
     <script src="js/core/pubchem-api.js"></script>
     <script src="js/core/name-resolver-api.js"></script>
     <script src="js/core/ui-system.js"></script>
+    <script src="js/core/icons.js"></script>
+    <script src="js/core/os-launcher.js"></script>
     <script src="js/render/screens.js"></script>
     <script src="js/modules/basic-tools.js"></script>
     <script src="js/core/ghs-v11.js"></script>
@@ -1096,6 +1193,7 @@ body.os-focus > header, body.os-focus > footer, body.os-focus > #mobile-nav { di
     <script src="js/modules/tools-v12b.js"></script>
     <script src="js/modules/tools-v13.js"></script>
     <script src="js/modules/tools-v14.js"></script>
+    <script src="js/modules/activity.js"></script>
     <script src="js/modules/tools-v15.js"></script>
     <script src="js/modules/tools-v16.js"></script>
     <script src="js/core/ui-v17.js"></script>

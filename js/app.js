@@ -96,4 +96,4 @@
         if (typeof applyStoredPrefs === "function") applyStoredPrefs();
         if (typeof updateConnectivityBadge === "function") updateConnectivityBadge();
         renderHome();
-        if (typeof maybeShowOnboardingTour === "function") maybeShowOnboardingTour();
+        // A janela automática de boas-vindas repetia a caixa da tela inicial: não abre mais sozinha.

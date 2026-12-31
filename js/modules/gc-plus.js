@@ -11,7 +11,7 @@
   var DAY = 864e5, EX_N = 20;
   var $c = function () { return document.getElementById("gc-content"); };
   var pct = function (p) { return p && p.total ? Math.round(100 * p.score / p.total) : 0; };
-  var bar = function (v) { return '<div class="gcp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + v + '"><i style="width:' + v + '%"></i></div>'; };
+  var bar = function (v) { return '<div class="gcp-bar" role="progressbar" aria-label="Progresso de estudo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + v + '"><i style="width:' + v + '%"></i></div>'; };
   var stats = function () { return (loadPrefs().gcStats) || {}; };
   var topic = function (k) { return GC_TOPICS.find(function (t) { return t.key === k; }); };
 

@@ -60,6 +60,41 @@
                 expected: JSON.stringify([1, 14, 6, 2, 7])
             },
             {
+                name: "Estequiometria: balanceia antes de calcular",
+                run: () => JSON.stringify([...balancedReaction("H2 + O2 -> H2O").reactants.map(x => x.coeff), balancedReaction("H2 + O2 -> H2O").corrected]),
+                expected: JSON.stringify([2, 1, true])
+            },
+            {
+                name: "Estados físicos não mudam o balanceamento",
+                run: () => balancedReaction("CaCO3(s) -> CaO(s) + CO2(g)").corrected,
+                expected: false
+            },
+            {
+                name: "Vírgula decimal em listas",
+                run: () => JSON.stringify(parseNumberList("4,5; 32")),
+                expected: JSON.stringify([4.5, 32])
+            },
+            {
+                name: "pH de ácido muito diluído fica abaixo de 7",
+                run: () => weakAcidPH(1e-8, 1e-3).toFixed(2),
+                expected: "6.98"
+            },
+            {
+                name: "pH do ácido acético 0,1 mol/L",
+                run: () => weakAcidPH(0.1, 1.8e-5).toFixed(2),
+                expected: "2.88"
+            },
+            {
+                name: "Titulação: meia equivalência tem pH = pKa",
+                run: () => weakAcidPH(0.05, 1.8e-5, 0.025).toFixed(2),
+                expected: "4.75"
+            },
+            {
+                name: "Titulação: excesso de base forte",
+                run: () => weakAcidPH(0.01, 1e10, 0.02).toFixed(2),
+                expected: "12.00"
+            },
+            {
                 name: "Balanceador: combustão do propano C3H8 + O2 -> CO2 + H2O",
                 run: () => JSON.stringify(balanceChemicalEquation("C3H8+O2->CO2+H2O").coeffs),
                 expected: JSON.stringify([1, 5, 3, 4])

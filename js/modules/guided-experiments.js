@@ -251,73 +251,16 @@
 
         // Ácido forte + base forte: neutralização direta, pH = 7 na equivalência.
         function geComputePH(molesAcid, molesBase, totalVolL) {
-            const excessMoles = molesBase - molesAcid;
-            if (Math.abs(excessMoles) < 1e-12) return 7.0;
-            if (excessMoles < 0) {
-                const hConc = -excessMoles / totalVolL;
-                return -Math.log10(hConc);
-            }
-            const ohConc = excessMoles / totalVolL;
-            const pOH = -Math.log10(ohConc);
-            return 14 - pOH;
+            return weakAcidPH(molesAcid / totalVolL, 1e10, molesBase / totalVolL); // ácido forte: Ka muito grande
         }
-
-        // Ácido fraco + base forte: mesma lógica de 3 regiões já validada no
-        // Módulo 18 (runWeakTitrationCurve), aqui aplicada a um único ponto por vez.
         function geComputePHWeakStrong(molesAcid0, molesOH, totalVolL, Ka) {
-            const Kw = 1e-14;
-            const Kb = Kw / Ka;
-            const molesA = Math.min(molesOH, molesAcid0);
-            const molesHAremain = molesAcid0 - molesA;
-            const tolerance = molesAcid0 * 1e-6;
-
-            if (Math.abs(molesOH - molesAcid0) < tolerance) {
-                const cSalt = molesA / totalVolL;
-                const x = (-Kb + Math.sqrt(Kb * Kb + 4 * Kb * cSalt)) / 2;
-                return 14 - (-Math.log10(x));
-            } else if (molesOH < molesAcid0) {
-                const cHA = molesHAremain / totalVolL;
-                const cA = molesA / totalVolL;
-                const A = 1, B = Ka + cA, C = -Ka * cHA;
-                const x = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A);
-                return -Math.log10(x);
-            } else {
-                const excessOH = molesOH - molesAcid0;
-                const ohConc = excessOH / totalVolL;
-                return 14 - (-Math.log10(ohConc));
-            }
+            return weakAcidPH(molesAcid0 / totalVolL, Ka, molesOH / totalVolL);
         }
-
-        // Base fraca + ácido forte: o espelho exato do caso anterior — aqui o
-        // TITULANTE é o ácido forte, e a base fraca fica no frasco. Mesma
-        // abordagem de 3 regiões (quadrática exata na região tampão, hidrólise
-        // do cátion conjugado na equivalência, excesso de ácido forte depois).
+        // Base fraca + ácido forte é o espelho: a mesma conta com pOH.
         function geComputePHWeakBaseStrongAcid(molesBase0, molesH, totalVolL, Kb) {
-            const Kw = 1e-14;
-            const KaConj = Kw / Kb; // Ka da base conjugada protonada (BH+)
-            const molesBH = Math.min(molesH, molesBase0);
-            const molesBremain = molesBase0 - molesBH;
-            const tolerance = molesBase0 * 1e-6;
-
-            if (Math.abs(molesH - molesBase0) < tolerance) {
-                // Equivalência: toda a base virou BH+ — hidrólise ácida do BH+.
-                const cSalt = molesBH / totalVolL;
-                const x = (-KaConj + Math.sqrt(KaConj * KaConj + 4 * KaConj * cSalt)) / 2;
-                return -Math.log10(x);
-            } else if (molesH < molesBase0) {
-                // Região tampão B/BH+ — também cobre o ponto inicial (cBH+=0,
-                // reduzindo-se à base fraca pura, mesma quadrática do Módulo 6).
-                const cB = molesBremain / totalVolL;
-                const cBH = molesBH / totalVolL;
-                const A = 1, B = Kb + cBH, C = -Kb * cB;
-                const y = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A); // [OH-]
-                return 14 - (-Math.log10(y));
-            } else {
-                // Pós-equivalência: excesso de ácido forte domina o pH.
-                const excessH = molesH - molesBase0;
-                return -Math.log10(excessH / totalVolL);
-            }
+            return 14 - weakAcidPH(molesBase0 / totalVolL, Kb, molesH / totalVolL);
         }
+
 
         // Solubilidade em água pura (sem íon comum) — mesma fórmula fechada do
         // Módulo 19 (runSolubility, ramo commonConc === 0).
@@ -502,12 +445,14 @@
                 const commonConc = (geState.cb * (vol / 1000)) / totalVolL;
                 return geComputeSolubility(geState.p, geState.q, geState.ksp, commonConc, geState.commonTarget);
             }
-            let lo = 0, hi = Math.max(geState.va, 10), guard = 0;
-            while (sAtVol(hi) > geState.ca && guard < 50) { hi *= 2; guard++; }
-            if (sAtVol(hi) > geState.ca) return Infinity;
-            for (let i = 0; i < 80; i++) {
+            // Primeiro volume em que o sal (já diluído) alcança a solubilidade.
+            const over = v => geState.ca * geState.va / (geState.va + v) > sAtVol(v);
+            let lo = 0, hi = geState.va / 1000;
+            while (!over(hi) && hi < geState.va * 100) { lo = hi; hi *= 1.1; }
+            if (!over(hi)) return Infinity;
+            for (let i = 0; i < 60; i++) {
                 const mid = (lo + hi) / 2;
-                if (sAtVol(mid) > geState.ca) lo = mid; else hi = mid;
+                if (over(mid)) hi = mid; else lo = mid;
             }
             return hi;
         }
@@ -524,7 +469,7 @@
             }
 
             geState.ca = ca; geState.va = va; geState.cb = cb;
-            geState.volAdded = 0; geState.volHistory = []; geState.dataLog = []; geState.viragemPoint = null; geState.step = 1;
+            geState.prediction = null; geState.explanation = ""; geState.conclusion = ""; geState.volAdded = 0; geState.volHistory = []; geState.dataLog = []; geState.viragemPoint = null; geState.step = 1;
 
             if (exp.needsKa) {
                 const ka = parseFloat(document.getElementById("ge-ka").value);
@@ -556,7 +501,7 @@
                 geState.p = p; geState.q = q; geState.ksp = ksp; geState.commonTarget = commonTarget; geState.s0 = s0;
                 const turbidVol = geSolveTurbidVol();
                 if (!isFinite(turbidVol) || turbidVol > 1e6) {
-                    geShowSetupError("Com esses parâmetros, seria necessário um volume irreal de titulante. Aumente a concentração do titulante ou reduza a concentração inicial.");
+                    geShowSetupError("Com esses parâmetros, a solução não chega a turvar (a diluição vence) ou exigiria um volume irreal. Aumente a concentração do titulante ou a concentração inicial do sal.");
                     return;
                 }
                 geState.equivVol = turbidVol;
@@ -568,6 +513,7 @@
 
             geState.vMax = Math.max(geState.equivVol * 2.5, geState.equivVol + 20);
             geRenderBenchShell();
+            const bench = geContainer(); if (bench && bench.scrollIntoView) bench.scrollIntoView({ block: "start" });
             playBeep(700, 0.03);
             pulseElement("ge-content", "screen-fade-in");
         }
@@ -580,8 +526,10 @@
                 const totalVolL = (geState.va + geState.volAdded) / 1000;
                 const commonConc = (geState.cb * (geState.volAdded / 1000)) / totalVolL;
                 const s = geComputeSolubility(geState.p, geState.q, geState.ksp, commonConc, geState.commonTarget);
-                const precipitate = Math.max(0, geState.ca - s);
-                const opacity = geState.ca > 0 ? Math.min(1, precipitate / geState.ca) : 0;
+                const salt = geState.ca * geState.va / (geState.va + geState.volAdded); // o titulante dilui o sal
+            const precipitate = Math.max(0, salt - s);
+
+                const opacity = salt > 0 ? Math.min(1, precipitate / salt) : 0;
                 return opacity * 100;
             }
             // "molesBase" aqui é genérico: moles de titulante adicionados até agora
@@ -659,8 +607,11 @@
                     </div>
 
                     <div class="flex-grow">
+                        <label class="block dos-border p-2 mb-3 text-xs">1. PREVEJA: com quantos mL você espera o ${exp.turningPointLabel}?
+                            <input id="ge-prediction" type="number" inputmode="decimal" min="0" step="0.1" class="dos-input w-full p-1 mt-1" value="${Number(geState.prediction) || ""}" oninput="geState.prediction = parseFloat(this.value); geSaveAutosave()"></label>
                         <div class="text-xs font-bold mb-1 opacity-80">ADICIONAR ${exp.titrantNoun.toUpperCase()} (TITULANTE)</div>
                         <div class="flex gap-1 flex-wrap mb-2">
+                            <button onclick="geAddVolume(0.05)" class="dos-btn text-xs">+ 1 gota (0,05 mL)</button>
                             <button onclick="geAddVolume(0.1)" class="dos-btn text-xs">+ 0,1 mL</button>
                             <button onclick="geAddVolume(0.5)" class="dos-btn text-xs">+ 0,5 mL</button>
                             <button onclick="geAddVolume(1)" class="dos-btn text-xs">+ 1 mL</button>
@@ -829,6 +780,55 @@
 
         /* ---------- Relatório final ---------- */
 
+        // Leitura teórica num volume qualquer, sem alterar o experimento em curso.
+        function geReadingAt(vol) {
+            const keep = geState.volAdded;
+            geState.volAdded = vol;
+            const value = geCurrentReading();
+            geState.volAdded = keep;
+            return value;
+        }
+
+        // Curva teórica em SVG com os pontos do aluno e o volume teórico marcado.
+        function geCurveHTML(exp) {
+            if (!(geState.equivVol > 0 && isFinite(geState.equivVol))) return "";
+            const yMax = exp.needsSolubilityParams ? 100 : 14;
+            const xMax = Math.max(geState.equivVol * 2, ...geState.dataLog.map(d => d.vol));
+            const x = v => (30 + 280 * v / xMax).toFixed(1), y = r => (150 - 140 * Math.min(Math.max(r, 0), yMax) / yMax).toFixed(1);
+            const line = Array.from({ length: 201 }, (_, i) => `${x(xMax * i / 200)},${y(geReadingAt(xMax * i / 200))}`).join(" ");
+            const points = geState.dataLog.map(d => `<circle cx="${x(d.vol)}" cy="${y(d.reading)}" r="3.5" fill="currentColor"/>`).join("");
+            return `<div class="ge-fade-item dos-border p-2 mb-2 text-xs">
+                <div class="font-bold mb-1">CURVA TEÓRICA × SEUS PONTOS</div>
+                <svg viewBox="0 0 320 172" style="width:100%" role="img" aria-label="Curva teórica com os pontos registrados">
+                    <path d="M30 8V150H312" fill="none" stroke="currentColor" opacity=".5"/>
+                    <line x1="${x(geState.equivVol)}" x2="${x(geState.equivVol)}" y1="8" y2="150" stroke="currentColor" stroke-dasharray="4 3" opacity=".6"/>
+                    <polyline points="${line}" fill="none" stroke="currentColor" stroke-width="1.6"/>${points}
+                    <text x="2" y="14" font-size="9" fill="currentColor">${yMax}</text><text x="18" y="153" font-size="9" fill="currentColor">0</text>
+                    <text x="${x(geState.equivVol)}" y="165" font-size="9" text-anchor="middle" fill="currentColor">${geState.equivVol.toFixed(2)} mL</text>
+                    <text x="312" y="165" font-size="9" text-anchor="end" fill="currentColor">${xMax.toFixed(0)} mL</text>
+                </svg>
+                <div class="opacity-80">Linha: modelo teórico. Pontos: o que você registrou. Tracejado: ${exp.turningPointLabel} teórico.</div>
+            </div>`;
+        }
+
+        // Em que volume o indicador escolhido viraria, e quanto isso erra.
+        function geIndicatorHTML(exp) {
+            if (exp.needsSolubilityParams || !(geState.equivVol > 0)) return "";
+            const ind = GE_INDICATORS[geState.indicatorKey], mid = (ind.lowPH + ind.highPH) / 2;
+            const rising = geReadingAt(geState.equivVol * 2) > geReadingAt(0);
+            let low = 0, high = geState.equivVol * 2;
+            for (let i = 0; i < 60; i++) {
+                const v = (low + high) / 2;
+                if ((geReadingAt(v) < mid) === rising) low = v; else high = v;
+            }
+            const error = 100 * (low - geState.equivVol) / geState.equivVol, ok = Math.abs(error) < 0.5;
+            return `<div class="ge-fade-item dos-border p-2 mb-2 text-xs">
+                <div class="font-bold mb-1">O INDICADOR ERA ADEQUADO?</div>
+                <div>pH no equivalente: <strong>${geReadingAt(geState.equivVol).toFixed(2)}</strong>. ${ind.label} vira entre pH ${ind.lowPH} e ${ind.highPH}.</div>
+                <div>O meio da viragem cairia em ${low.toFixed(2)} mL (erro de ${error.toFixed(1)} %). <strong>${ok ? "Boa escolha." : "Escolha inadequada: a cor muda longe do equivalente."}</strong></div>
+            </div>`;
+        }
+
         function geRenderReport() {
             const c = geContainer();
             if (!c) return;
@@ -862,6 +862,12 @@
                 : `<div>[Titulante] = ${geState.cb} mol/L · Íon comum fornecido: ${geState.commonTarget === "cation" ? "cátion" : "ânion"}</div>`;
 
             c.innerHTML = `
+                <div class="dos-border p-3 mb-3 text-sm">
+                    <div class="font-bold">PREVER · OBSERVAR · EXPLICAR</div>
+                    <div>${geState.prediction >= 0 && geState.prediction !== null && isFinite(geState.equivVol) ? `Sua previsão: ${Number(geState.prediction).toFixed(1)} mL. Valor teórico: ${Number(geState.equivVol).toFixed(1)} mL (diferença de ${Math.abs(geState.prediction - geState.equivVol).toFixed(1)} mL).` : "Você não registrou uma previsão desta vez."}</div>
+                    <label class="block mt-2">O que explica a diferença (ou o acerto)?
+                        <textarea class="dos-input w-full p-1 mt-1" rows="3" oninput="geState.explanation = this.value; geSaveAutosave()">${escapeHTML(geState.explanation || "")}</textarea></label>
+                </div>
                 <div id="ge-report-print">
                     <div class="ge-fade-item text-sm font-bold mb-1">RELATÓRIO DE EXPERIMENTO — ${exp.title.toUpperCase()}</div>
                     <div class="ge-fade-item text-[10px] opacity-60 mb-3">Gerado em: ${now} · CHEM.OS Laboratório Virtual — Módulo 23</div>
@@ -882,6 +888,8 @@
                         <canvas id="ge-report-chart" class="w-full" height="200"></canvas>
                     </div>
 
+                    ${geIndicatorHTML(exp)}
+                    ${geCurveHTML(exp)}
                     <div class="ge-fade-item dos-border p-2 text-xs mb-2">
                         <div class="font-bold mb-1 opacity-80">TABELA DE DADOS</div>
                         <table class="w-full">
@@ -892,7 +900,7 @@
 
                     <div class="ge-fade-item dos-border p-2 text-xs">
                         <div class="font-bold mb-1 opacity-80">OBSERVAÇÕES E CONCLUSÃO DO ALUNO</div>
-                        <textarea id="ge-conclusion" rows="4" class="dos-input w-full p-1" placeholder="Descreva o que você observou durante o experimento e sua conclusão..."></textarea>
+                        <textarea id="ge-conclusion" rows="4" oninput="geState.conclusion = this.value; geSaveAutosave()" class="dos-input w-full p-1" placeholder="Descreva o que você observou durante o experimento e sua conclusão...">${escapeHTML(geState.conclusion || "")}</textarea>
                     </div>
                 </div>
 

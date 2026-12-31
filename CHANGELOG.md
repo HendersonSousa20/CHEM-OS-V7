@@ -1,5 +1,91 @@
 # Changelog
 
+## 18.34 — Relatório do laboratório
+- Curva teórica com os pontos do aluno, análise da escolha do indicador, adição de uma gota (0,05 mL) e conclusão salva.
+
+## 18.33 — Instalar e privacidade
+- Ajustes: botão “Instalar aplicativo” (com instrução para iPhone) e aviso de privacidade.
+- Conferido em navegador real: o site abre e usa as bibliotecas sob demanda sem rede.
+
+## 18.32 — Acabamento no computador
+- Área de trabalho centrada, largura de leitura limitada nos módulos, ícones com profundidade e sem boas-vindas duplicada.
+
+## 18.31 — Varredura dos 58 módulos no celular
+- Simulação de gases não estoura mais a largura; etiquetas internas saíram dos títulos e botões.
+
+## 18.30 — Casca de sistema no celular
+- Barra de status limpa, área de trabalho sem moldura, ícones preenchidos e dock flutuante com indicação da tela atual.
+
+## 18.29 — QR code na atividade
+- “Gerar link” mostra também o QR code (qrcode-generator 1.5.2, MIT, local e sob demanda).
+
+## 18.28 — Conteúdo primeiro no celular
+- Cabeçalho do módulo enxuto e barra de ações fixa na rolagem; campos com 16 px (sem zoom no iPhone); resposta ao toque.
+
+## 18.27 — Ícones
+- Conjunto próprio de ícones SVG no lançador, na barra inferior, na lista de módulos e na barra de cada módulo.
+
+## 18.26 — Simulação de gases
+- A velocidade simulada (2D) passa a ser comparada com a teoria 2D; o valor do gás real (3D) aparece à parte.
+
+## 18.25 — Laboratório virtual
+- pH das três titulações calculado por balanço de cargas (considera a água).
+- Precipitação agora considera a diluição do sal pelo titulante (antes o ponto de turvação saía errado).
+- Roteiro prever, observar e explicar.
+
+## 18.24 — Auditoria científica
+- Preparo de soluções, lei combinada dos gases e Beer-Lambert recusam valores fisicamente impossíveis.
+- Conferidos sem erro: 410 gabaritos, exemplos resolvidos do guia, massas atômicas (84 elementos), pKa, indicadores, solubilidade e constantes físicas.
+
+## 18.23 — Acabamento visual
+- Texto corrido em tom claro (títulos e botões seguem na cor do tema), fundo quase preto, cantos arredondados e foco visível.
+
+## 18.22 — Voltar e Ajustes
+- O botão Voltar do aparelho funciona no modo Atividade (antes saía do site).
+- Ajustes ganhou o controle da animação de fundo.
+
+## 18.21 — Tela inicial de sistema
+- Lançador com relógio, aplicativos com ícone, recentes e animação de abertura (desligada com “reduzir movimento”).
+
+## 18.20 — Menos ruído, retomada rápida
+- Tela inicial: botão “Continuar” com o último módulo; som, animação, ajuda e testes atrás de “Mais opções”.
+- Editor de estruturas: instruções recolhidas.
+
+## 18.19 — Desempenho no celular
+- O pacote principal carrega com `defer`, sem bloquear a primeira pintura.
+- A animação de moléculas começa desligada em telas pequenas (pode ser ligada).
+
+## 18.18 — Tela inicial por objetivo
+- Busca em destaque e três caminhos: Calcular, Estudar e Dar aula.
+- A janela de boas-vindas não abre mais por cima da tela; no celular, os selos informativos saíram.
+
+## 18.17 — Auditoria de UI/UX (celular)
+- O link de atividade não é mais coberto pela janela de boas-vindas; o modo Atividade ganhou botão de voltar e espaçamento.
+- Laboratório de moléculas acima do editor; na revisão, as ações do aluno vêm antes do modo professor.
+- Instruções de toque no celular; nomes acessíveis nos botões de áudio/CRT e nas barras de progresso.
+
+## 18.16.1 — Revisão do guia (bloco 1 e 2)
+- Grafia: sufixo “-oico”.
+
+## 18.16 — Passo a passo coerente com as calculadoras
+- O passo a passo de pH, titulação, Kc e estequiometria usa a mesma matemática e a mesma leitura de equações das telas principais.
+
+## 18.15 — Auditoria das calculadoras restantes
+- Curvas de titulação resolvem o balanço de carga (antes, soluções muito diluídas podiam mostrar pH impossível).
+- Termoquímica balanceia a equação antes de somar ΔH e S.
+- Nernst e cinética recusam campos vazios ou fisicamente impossíveis.
+
+## 18.14 — Confiabilidade química
+- Estequiometria e Kc balanceiam a equação antes de calcular (antes usavam os coeficientes digitados).
+- Kc deixa sólidos e líquidos puros fora da expressão e aceita íons.
+- pH de ácido fraco considera a autoionização da água (antes podia dar pH básico).
+- Listas aceitam vírgula decimal, com `;` entre os valores.
+- Lei dos gases recusa valores ≤ 0; tampão aceita pKa = 0.
+
+## 18.13 — Modo Atividade
+- Módulo 49: o professor monta a atividade e gera um link; o aluno devolve um código; a turma é corrigida no aparelho do professor, com exportação CSV. Sem servidor.
+- Limite conhecido: não serve para prova valendo nota (o link contém o gabarito).
+
 ## 18.12 — Pacote inicial menor
 - O guia de estudos virou um arquivo separado (`assets/guide.<hash>.js`), carregado logo após a primeira tela. Orçamento do pacote inicial reduzido para 200 KB (gzip).
 - Diluição (módulo 5): zeros não mostram mais `NaN`/`Infinity`.

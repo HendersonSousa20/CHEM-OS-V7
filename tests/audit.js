@@ -34,7 +34,7 @@ const nums = t => (t.replace(/(\d),(\d)/g, "$1.$2").match(/-?\d+(?:\.\d+)?(?:e[+
     [1, "Balanceador 4Fe + 3O2 → 2Fe2O3", { "eq-input": "Fe + O2 -> Fe2O3" }, "runBalancer", [new RegExp("4\\s*Fe\\s*\\+\\s*3\\s*O2\\s*" + T + "\\s*2\\s*Fe2O3")]],
     [5, "Diluição: V1 = 25", { "d-c1": "2", "d-v1": "", "d-c2": "0.5", "d-v2": "100" }, "runDilution", [25]],
     [6, "pH ácido fraco 0,1 M, Ka 1,8e-5 = 2,87", { "wa-conc": "0.1", "wa-ka": "1.8e-5" }, "runWeakAcidPH", [2.87]],
-    [8, "Estequiometria: 22,52 g de H2O, O2 limitante", { "stoich-eq": "2H2 + O2 -> 2H2O", "stoich-masses": "4,20", "stoich-actual": "" }, "runStoichiometry", [22.52, /LIMITANTE:\s*O2/]],
+    [8, "Estequiometria: 22,52 g de H2O, O2 limitante", { "stoich-eq": "2H2 + O2 -> 2H2O", "stoich-masses": "4; 20", "stoich-actual": "" }, "runStoichiometry", [22.52, /LIMITANTE:\s*O2/]],
     [9, "Termoquímica CH4: ΔH −890, ΔG −818", { "thermo-eq": "CH4(g) + 2O2(g) -> CO2(g) + 2H2O(l)", "thermo-temp": "298.15" }, "runThermochemistry", [-890.4, -818]],
     [9, "Termoquímica C3H8: ΔH −2219,9", { "thermo-eq": "C3H8(g) + 5O2(g) -> 3CO2(g) + 4H2O(l)", "thermo-temp": "298.15" }, "runThermochemistry", [-2219.9]],
     [11, "Gás combinado: P2 = 2,198 atm", { "g-p1": "1", "g-v1": "10", "g-t1": "273", "g-p2": "", "g-v2": "5", "g-t2": "300" }, "runCombinedGasLaw", [2.198]],

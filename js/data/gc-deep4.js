@@ -3,7 +3,7 @@
   if (typeof GC_EXTRA === "undefined") return;
   const Q = (q, options, correct, explain) => ({ q, options, correct, explain });
   const X = {
-    organica: [Q("O composto CH₃–CHO pertence à função:", ["Cetona", "Aldeído", "Éter", "Álcool"], 1, "O grupo –CHO terminal caracteriza o aldeído (etanal)."), Q("O nome de CH₃CH₂COOH é:", ["Propanal", "Propanona", "Ácido propanoico", "Propanol"], 2, "Três carbonos e o sufixo -óico: ácido propanoico.")],
+    organica: [Q("O composto CH₃–CHO pertence à função:", ["Cetona", "Aldeído", "Éter", "Álcool"], 1, "O grupo –CHO terminal caracteriza o aldeído (etanal)."), Q("O nome de CH₃CH₂COOH é:", ["Propanal", "Propanona", "Ácido propanoico", "Propanol"], 2, "Três carbonos e o sufixo -oico: ácido propanoico.")],
     termoquim2: [Q("Uma reação endotérmica com ΔS > 0 é espontânea:", ["Em qualquer T", "Nunca", "A temperaturas altas", "Só a baixas T"], 2, "Com ΔH > 0 e ΔS > 0, o termo −TΔS vence o ΔH quando T é alta."), Q("A unidade usual de entropia é:", ["kJ/mol", "J/(mol·K)", "J/mol", "K/J"], 1, "Entropia molar: J·mol⁻¹·K⁻¹.")],
     cinetica: [Q("Em reação de ordem zero, o gráfico de [A] × t é:", ["Uma reta de inclinação −k", "Uma exponencial decrescente", "Uma hipérbole", "Uma reta horizontal"], 0, "[A] = [A]₀ − kt."), Q("Aumentar a concentração de um reagente acelera a reação porque:", ["Diminui Ea", "Aumenta a frequência de colisões", "Aumenta k", "Reduz ΔG"], 1, "Há mais colisões por unidade de tempo; k e Ea não mudam.")],
     ionico: [Q("Qual o pH de HCl 0,010 mol/L a 25 °C?", ["1", "2", "12", "0,01"], 1, "Ácido forte: [H⁺] = 10⁻² mol/L, pH 2."), Q("Adicionar a base conjugada a um ácido fraco faz o pH:", ["Diminuir", "Aumentar", "Não mudar", "Ir a 7"], 1, "O efeito do íon comum reduz a ionização e a [H⁺].")],

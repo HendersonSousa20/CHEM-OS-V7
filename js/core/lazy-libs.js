@@ -22,5 +22,6 @@
     return guide || (guide = Promise.all(Array.prototype.map.call(document.querySelectorAll("script[data-lazy]"), function (s) { return loadScript(s.getAttribute("data-lazy")); }))
       .then(function () { window.GUIDE_READY = true; }, function (e) { guide = null; throw e; }));
   };
+  window.loadQr = function () { return window.qrcode ? Promise.resolve(window.qrcode) : loadScript("vendor/qrcode.js").then(function () { return window.qrcode; }); };
   window.loadJsPdf = function () { return window.jspdf && window.jspdf.jsPDF ? Promise.resolve(window.jspdf) : loadScript("vendor/jspdf.umd.min.js").then(function () { return window.jspdf; }); };
 })();

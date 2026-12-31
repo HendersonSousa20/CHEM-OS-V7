@@ -25,7 +25,8 @@
     },
     6: () => { // ácido fraco
       const C = v("wa-conc"), Ka = v("wa-ka"); if (!(C > 0 && Ka > 0)) return null;
-      const d = Ka * Ka + 4 * Ka * C, x = (-Ka + Math.sqrt(d)) / 2, pH = -Math.log10(x);
+      const d = Ka * Ka + 4 * Ka * C, pH = weakAcidPH(C, Ka), x = 10 ** -pH;
+      if ((-Ka + Math.sqrt(d)) / 2 < 1e-6) return { results: [pH, x], steps: ["A solução é tão diluída que a água também fornece H⁺: a equação x² + Ka·x − Ka·C = 0 não basta.", "Balanço de cargas: <strong>[H⁺] = [OH⁻] + [A⁻]</strong>, com [OH⁻] = Kw ÷ [H⁺] e [A⁻] = Ka·C ÷ (Ka + [H⁺]).", `Resolvendo numericamente: [H⁺] = ${f(x)} mol/L, logo pH = <strong>${f(pH)}</strong>.`] };
       return { results: [pH, x], steps: ["Equilíbrio: HA ⇌ H⁺ + A⁻, com <strong>Ka = x² ÷ (C − x)</strong>, em que x = [H⁺].", "Rearranjando: x² + Ka·x − Ka·C = 0.", `Discriminante: Δ = Ka² + 4·Ka·C = ${f(d)}.`, `x = (−Ka + √Δ) ÷ 2 = <strong>${f(x)} mol/L</strong>.`, `pH = −log x = <strong>${f(pH)}</strong>. Ionização: α = x ÷ C = ${f(100 * x / C)} %.`] };
     },
     10: () => { // tampão
@@ -79,8 +80,8 @@
     },
     18: () => { // titulação de ácido fraco: equivalência e pH no equivalente
       const ca = v("tf-ca"), va = v("tf-va"), Ka = v("tf-ka"), cb = v("tf-cb"); if (![ca, va, Ka, cb].every(a => a > 0)) return null;
-      const n = ca * va / 1000, ve = n / cb * 1000, A = n / ((va + ve) / 1000), Kb = 1e-14 / Ka, OH = Math.sqrt(Kb * A), pH = 14 + Math.log10(OH);
-      return { results: [ve, pH], steps: [`Mols de ácido: n = ${f(ca)} × ${f(va)} ÷ 1000 = ${f(n)} mol; V<sub>eq</sub> = n ÷ C<sub>base</sub> = <strong>${f(ve)} mL</strong>.`, `No equivalente só resta a base conjugada A⁻: [A⁻] = n ÷ (V<sub>ácido</sub> + V<sub>eq</sub>) = ${f(A)} mol/L.`, `Kb = Kw ÷ Ka = 1×10⁻¹⁴ ÷ ${f(Ka)} = ${f(Kb)}.`, `[OH⁻] = √(Kb · [A⁻]) = ${f(OH)} mol/L, logo pOH = ${f(-Math.log10(OH))}.`, `pH = 14 − pOH = <strong>${f(pH)}</strong> (básico). Na metade do caminho (${f(ve / 2)} mL), pH = pKa = ${f(-Math.log10(Ka))}.`] };
+      const n = ca * va / 1000, ve = n / cb * 1000, A = n / ((va + ve) / 1000), Kb = 1e-14 / Ka, pH = weakAcidPH(A, Ka, A), OH = 10 ** (pH - 14);
+      return { results: [ve, pH], steps: [`Mols de ácido: n = ${f(ca)} × ${f(va)} ÷ 1000 = ${f(n)} mol; V<sub>eq</sub> = n ÷ C<sub>base</sub> = <strong>${f(ve)} mL</strong>.`, `No equivalente só resta a base conjugada A⁻: [A⁻] = n ÷ (V<sub>ácido</sub> + V<sub>eq</sub>) = ${f(A)} mol/L.`, `Kb = Kw ÷ Ka = 1×10⁻¹⁴ ÷ ${f(Ka)} = ${f(Kb)}.`, `Balanço de cargas com a água (quase sempre igual a √(Kb · [A⁻])): [OH⁻] = ${f(OH)} mol/L, logo pOH = ${f(-Math.log10(OH))}.`, `pH = 14 − pOH = <strong>${f(pH)}</strong> (básico). Na metade do caminho (${f(ve / 2)} mL), pH = pKa = ${f(-Math.log10(Ka))}.`] };
     }
   });
   Object.assign(STEPS, {
@@ -99,11 +100,11 @@
       return { results: [G], steps: ["ΔH° = Σ ΔHf°(produtos) − Σ ΔHf°(reagentes) e ΔS° = Σ S°(produtos) − Σ S°(reagentes), com valores tabelados (mostrados acima).", `Converta ΔS° para kJ: ${f(S)} J/(mol·K) ÷ 1000 = ${f(S / 1000)} kJ/(mol·K).`, `ΔG° = ΔH° − T · ΔS° = ${f(H)} − (${f(T)} × ${f(S / 1000)}) = <strong>${f(G)} kJ/mol</strong>.`, G < 0 ? "ΔG° < 0: a reação é espontânea nessa temperatura (nas condições padrão)." : "ΔG° > 0: a reação não é espontânea nessa temperatura (nas condições padrão)."] };
     },
     15: () => { // Kc
-      const eq = $("eq-kc-eq"), cs = $("eq-kc-concs"); if (!eq || !cs || /\((s|l)\)/i.test(eq.value)) return null;
-      const sides = eq.value.split(/->|→|⇌|<->|=/); if (sides.length !== 2) return null;
-      const parse = s => s.split("+").map(x => { const m = x.trim().match(/^(\d*)\s*(.+)$/); return m ? { c: m[1] ? +m[1] : 1, sp: m[2].trim() } : null; });
-      const R = parse(sides[0]), P = parse(sides[1]), conc = cs.value.split(/[,;]/).map(x => parseFloat(x.trim().replace(",", ".")));
-      if (R.concat(P).some(x => !x) || conc.length !== R.length + P.length || conc.some(x => !(x > 0))) return null;
+      const eq = $("eq-kc-eq"), cs = $("eq-kc-concs"); if (!eq || !cs) return null;
+      let rx; try { rx = balancedReaction(eq.value); } catch (e) { return null; }
+      if (rx.reactants.concat(rx.products).some(x => x.phase === "s" || x.phase === "l")) return null;
+      const as = x => ({ c: x.coeff, sp: x.formula }), R = rx.reactants.map(as), P = rx.products.map(as), conc = parseNumberList(cs.value);
+      if (conc.length !== R.length + P.length || conc.some(x => !(x > 0))) return null;
       R.forEach((x, i) => x.v = conc[i]); P.forEach((x, i) => x.v = conc[R.length + i]);
       const pw = x => x.c === 1 ? `[${x.sp}]` : `[${x.sp}]^${x.c}`, num = P.reduce((a, x) => a * Math.pow(x.v, x.c), 1), den = R.reduce((a, x) => a * Math.pow(x.v, x.c), 1), K = num / den;
       return { results: [K], steps: [`Expressão: <strong>Kc = ${P.map(pw).join("·")} ÷ (${R.map(pw).join("·")})</strong> (produtos no numerador, reagentes no denominador, coeficientes como expoentes).`, `Substitua: Kc = ${P.map(x => `${f(x.v)}^${x.c}`).join(" × ")} ÷ (${R.map(x => `${f(x.v)}^${x.c}`).join(" × ")}) = ${f(num)} ÷ ${f(den)}.`, `Kc = <strong>${f(K)}</strong>.`, K > 1 ? "Kc > 1: no equilíbrio há mais produtos que reagentes." : "Kc < 1: no equilíbrio há mais reagentes que produtos."] };
@@ -111,11 +112,11 @@
   });
   Object.assign(STEPS, {
     8: () => { // estequiometria: reagente limitante e massa teórica
-      const eq = $("stoich-eq"), ms = $("stoich-masses"); if (!eq || !ms || typeof parseFormula !== "function") return null;
-      const sides = eq.value.split(/->|→|⇌|<->|=/); if (sides.length !== 2) return null;
-      const parse = s => s.split("+").map(x => { const m = x.trim().match(/^(\d*)\s*(.+)$/); if (!m) return null; const sp = m[2].replace(/\((g|l|s|aq)\)/gi, "").trim(), r = parseFormula(sp); return r && r.totalMass > 0 ? { c: m[1] ? +m[1] : 1, sp, M: r.totalMass } : null; });
-      const R = parse(sides[0]), P = parse(sides[1]), m = ms.value.split(/[,;]/).map(x => parseFloat(x.trim().replace(",", ".")));
-      if (R.concat(P).some(x => !x) || m.length !== R.length || m.some(x => !(x > 0))) return null;
+      const eq = $("stoich-eq"), ms = $("stoich-masses"); if (!eq || !ms) return null;
+      let rx; try { rx = balancedReaction(eq.value); } catch (e) { return null; }
+      const as = x => { const sp = x.formula.replace(/\((g|l|s|aq)\)$/i, ""); return { c: x.coeff, sp, M: parseFormula(splitCharge(sp).formula).totalMass }; };
+      const R = rx.reactants.map(as), P = rx.products.map(as), m = parseNumberList(ms.value);
+      if (R.concat(P).some(x => !(x.M > 0)) || m.length !== R.length || m.some(x => !(x > 0))) return null;
       R.forEach((x, i) => { x.m = m[i]; x.n = x.m / x.M; x.r = x.n / x.c; });
       const lim = R.reduce((a, x) => x.r < a.r ? x : a, R[0]);
       const prods = P.map(p => ({ ...p, mass: lim.r * p.c * p.M }));

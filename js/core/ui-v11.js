@@ -12,7 +12,7 @@
     var items = sc.querySelectorAll(".menu-item"), topics = typeof GC_TOPICS !== "undefined" ? GC_TOPICS.length : 41;
     var sub = hero.nextElementSibling;
     var rib = document.createElement("div"); rib.className = "hero-ribbon";
-    ["" + items.length + " módulos", topics + " tópicos de estudo", "100% no navegador", "funciona offline", "sem cadastro"].forEach(function (t) { var s = document.createElement("span"); s.textContent = t; rib.appendChild(s); });
+    (window.innerWidth < 600 ? [] : ["" + items.length + " módulos", topics + " tópicos de estudo", "100% no navegador", "funciona offline", "sem cadastro"]).forEach(function (t) { var s = document.createElement("span"); s.textContent = t; rib.appendChild(s); });
     var act = document.createElement("div"); act.className = "hero-actions";
     [["BUSCAR", "Ctrl+K", function () { key("k", { ctrlKey: true }); }], ["AJUDA", "F1", function () { key("F1"); }], ["TESTES", "F4", function () { key("F4"); }]].forEach(function (a) {
       var b = document.createElement("button"); b.type = "button"; b.className = "dos-btn"; b.innerHTML = a[0] + "<kbd>" + a[1] + "</kbd>"; b.onclick = a[2]; act.appendChild(b);

@@ -118,7 +118,7 @@
         // direto num menu de 23 módulos sem contexto.
         function maybeShowOnboardingTour() {
             const prefs = loadPrefs();
-            if (prefs.onboardingSeen) return;
+            if (prefs.onboardingSeen || /^#atv=/.test(window.__bootHash || location.hash)) return;
             openModal("BEM-VINDO AO CHEM.OS v" + window.CHEMOS_MAJOR, `
                 <div class="text-sm mb-3">Este é um laboratório de química com 55 módulos — de calculadoras rápidas a um laboratório virtual guiado. Não sabe por onde começar? Algumas sugestões:</div>
                 <div class="space-y-2 text-xs mb-3">

@@ -94,7 +94,11 @@
   var scene = null, nextRx = 0, drag = null, lastDrag = 0, SPR = {};
 
   function prefs() { try { return typeof loadPrefs === "function" ? loadPrefs() : {}; } catch (e) { return {}; } }
-  function prefOn() { return prefs().molAnim !== false; }
+  // Sem escolha salva, a animação começa desligada em telas pequenas: ela pesa em celulares simples.
+  function prefOn() {
+    var v = prefs().molAnim;
+    return v === undefined ? !(window.matchMedia && window.matchMedia("(max-width: 640px)").matches) : v !== false;
+  }
   function isOn() { return prefOn(); }
   var curStyle = prefs().molStyle === "2d" ? "2d" : "3d", curReact = prefs().molReact !== false;     // em cache: lidos do armazenamento só ao montar/alterar
   function styleNow() { return curStyle; }

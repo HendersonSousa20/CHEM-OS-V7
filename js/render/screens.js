@@ -12,7 +12,20 @@
 <div class="font-bold leading-none text-5xl md:text-7xl mb-3 tracking-wider" aria-hidden="true">CHEM.OS <span class="opacity-70">V${window.CHEMOS_MAJOR}</span></div>
 <div class="border-b border-current pb-2 mb-3">
     <div class="text-xl font-bold">Química pura e ferramentas de bancada</div>
-    <div class="text-xs opacity-80">Pressione F1 para o guia de uso e Ctrl+K para buscar um módulo.</div>
+                        <div id="start-paths" class="dos-border p-3 my-3 text-left">
+                            <button class="dos-btn w-full mb-3" style="min-height:3rem" onclick="openPalette()">${window.ChemIcons ? window.ChemIcons.svg("search") : ""}BUSCAR UM MÓDULO</button>
+                            ${window.launcherHTML ? window.launcherHTML() : ""}
+                            <style>.os-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-bottom: .75rem; max-width: 32rem; }
+                                .os-app { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .25rem 0; min-height: 5.5rem; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+                                .os-ico { display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border: 2px solid currentColor; border-radius: .75rem; font-size: 1.6rem; }
+                                .os-app:active .os-ico, .os-app:hover .os-ico { background: color-mix(in srgb, currentColor 18%, transparent); }
+                                .os-name { font-size: 12px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+                                @media (prefers-reduced-motion: no-preference) { .os-open { animation: os-open .18s ease-out; } }
+                                @keyframes os-open { from { opacity: 0; transform: scale(.96); } }</style>
+                            <style>#screen-content:not(.show-more) > .hero-ribbon, #screen-content:not(.show-more) > .hero-actions { display: none; }</style>
+                            <button class="dos-btn text-xs" style="min-height:2.75rem" aria-expanded="false" onclick="this.setAttribute('aria-expanded', document.getElementById('screen-content').classList.toggle('show-more'))">⋯ Mais opções (som, animação, ajuda, testes)</button>
+                        </div>
+    <div class="text-xs opacity-80">${window.matchMedia && window.matchMedia("(pointer: coarse)").matches ? "Toque em BUSCAR para achar qualquer módulo." : "Pressione F1 para o guia de uso e Ctrl+K para buscar um módulo."}</div>
 </div>
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
@@ -192,8 +205,8 @@
                         <div class="text-xl font-bold border-b border-current pb-1 mb-3">8. ESTEQUIOMETRIA — REAGENTE LIMITANTE E RENDIMENTO</div>
                         <div class="text-xs mb-1">Equação balanceada:</div>
                         <input id="stoich-eq" type="text" class="dos-input w-full p-1 mb-2 text-sm" value="2H2 + O2 -> 2H2O">
-                        <div class="text-xs mb-1">Massas dos reagentes em gramas, na ordem da equação, separadas por vírgula:</div>
-                        <input id="stoich-masses" type="text" class="dos-input w-full p-1 mb-2 text-sm" value="4,20">
+                        <div class="text-xs mb-1">Massas dos reagentes em gramas, na ordem da equação, separadas por ";" (a vírgula é decimal):</div>
+                        <input id="stoich-masses" type="text" class="dos-input w-full p-1 mb-2 text-sm" value="4; 20">
                         <div class="text-xs mb-1">Rendimento real obtido (g) — opcional, referente ao 1º produto:</div>
                         <input id="stoich-actual" type="number" step="any" class="dos-input w-full p-1 mb-2 text-sm">
                         <button onclick="runStoichiometry()" class="dos-btn mb-3">CALCULAR</button>
@@ -307,8 +320,8 @@
                         <div class="text-xl font-bold border-b border-current pb-1 mb-3">15. EQUILÍBRIO QUÍMICO — CÁLCULO DE Kc</div>
                         <div class="text-xs mb-1">Equação balanceada (sem estados físicos, ex: N2 + 3H2 -> 2NH3):</div>
                         <input id="eq-kc-eq" type="text" class="dos-input w-full p-1 mb-2 text-sm" value="N2 + 3H2 -> 2NH3">
-                        <div class="text-xs mb-1">Concentrações no EQUILÍBRIO (mol/L), na ordem dos reagentes depois produtos, separadas por vírgula:</div>
-                        <input id="eq-kc-concs" type="text" class="dos-input w-full p-1 mb-2 text-sm" value="0.5, 1.5, 0.2">
+                        <div class="text-xs mb-1">Concentrações no EQUILÍBRIO (mol/L), na ordem dos reagentes depois produtos, separadas por ";" (a vírgula é decimal):</div>
+                        <input id="eq-kc-concs" type="text" class="dos-input w-full p-1 mb-2 text-sm" value="0,5; 1,5; 0,2">
                         <button onclick="runEquilibriumKc()" class="dos-btn mb-3">CALCULAR Kc</button>
                         <div id="kc-result" class="dos-border p-3 text-sm">Aguardando cálculo...</div>
                         <div class="text-xs opacity-60 mt-2">Kc = Π[produtos]^coef / Π[reagentes]^coef. Informe as concentrações na mesma ordem em que os componentes aparecem na equação.</div>
@@ -412,11 +425,11 @@
                 case 21:
                     screen.innerHTML = `
                         <div class="text-xl font-bold border-b border-current pb-1 mb-3">21. [EDT] EDITOR DE ESTRUTURAS QUÍMICAS (2D)</div>
-                        <p class="text-xs mb-2 opacity-80">
+                        <details class="mb-2"><summary class="dos-btn text-sm">Como usar o editor</summary><p class="text-xs mb-2 opacity-80">
                             <strong>Átomo:</strong> clique na tela vazia para inserir; clique num átomo existente para trocar o elemento.
                             <strong>Ligação:</strong> clique em dois átomos para conectar (clicar de novo no mesmo par aumenta a ordem: simples → dupla → tripla → simples).
                             <strong>Apagar:</strong> clique num átomo ou sobre uma ligação para remover.
-                        </p>
+                        </p></details>
 
                         <div class="flex flex-wrap gap-3 mb-3 items-start text-xs">
                             <div class="dos-border p-2">
@@ -501,7 +514,8 @@
                             <div class="dos-border p-3 text-sm">
                                 <div class="font-bold mb-1 opacity-90">LEITURAS EM TEMPO REAL</div>
                                 <div>v<sub>rms</sub> (simulação, 2D): <span id="sim-vrms-sim" class="font-bold">—</span> m/s</div>
-                                <div>v<sub>rms</sub> (fórmula clássica 3D, √(3RT/M)): <span id="sim-vrms-theory" class="font-bold">—</span> m/s</div>
+                                <div>v<sub>rms</sub> (teoria 2D, √(2RT/M)): <span id="sim-vrms-theory" class="font-bold">—</span> m/s</div>
+<div class="opacity-80">Num gás real (3D), √(3RT/M): <span id="sim-vrms-3d">—</span> m/s</div>
                                 <div>Temperatura instantânea (via energia cinética): <span id="sim-tinst" class="font-bold">—</span> K</div>
                             </div>
                             <div>
@@ -523,7 +537,7 @@
                 case 24:
                     screen.innerHTML = `
                         <div class="text-xl font-bold border-b border-current pb-1 mb-3">24. [LIV] FUNDAMENTOS DE QUÍMICA GERAL (GUIA DE ESTUDOS)</div>
-                        <p class="text-xs mb-3 opacity-80">41 tópicos de Química Geral, no formato de caderno de estudos: diagrama, notas resumidas, fórmula-chave, macete para lembrar, dois exemplos resolvidos, glossário e um mini-quiz de 5 perguntas (ordem embaralhada a cada tentativa) — para aproveitar melhor as ferramentas mais avançadas do site. Seu progresso fica salvo entre sessões.</p>
+                        <details class="mb-3"><summary class="dos-btn text-xs">Como este guia funciona</summary><p class="text-xs mb-3 opacity-80">41 tópicos de Química Geral, no formato de caderno de estudos: diagrama, notas resumidas, fórmula-chave, macete para lembrar, dois exemplos resolvidos, glossário e um mini-quiz de 5 perguntas (ordem embaralhada a cada tentativa) — para aproveitar melhor as ferramentas mais avançadas do site. Seu progresso fica salvo entre sessões.</p></details>
                         <div id="gc-content"></div>
                     `;
                     if (window.GUIDE_READY) gcInit();

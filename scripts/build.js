@@ -58,7 +58,7 @@ const appFiles = Object.fromEntries(srcs.map(s => [s, files[s]]));
   const appHash = sha(out.code), appName = `app.${appHash}.js`;
   put(`assets/${appName}`, out.code + `\n//# sourceMappingURL=${appName}.map\n`);
   put(`assets/${appName}.map`, out.map);
-  let first = true; html = html.replace(re, (m, s) => { if (!first) return ""; first = false; return `<script src="assets/${appName}"></script>\n    `; });
+  let first = true; html = html.replace(re, (m, s) => { if (!first) return ""; first = false; return `<script defer src="assets/${appName}"></script>\n    `; });
 
   const guideName = `guide.${sha(gout.code)}.js`;
   put(`assets/${guideName}`, gout.code + `\n//# sourceMappingURL=${guideName}.map\n`);

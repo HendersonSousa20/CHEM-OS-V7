@@ -124,6 +124,7 @@
            Sem "^", dígitos finais só são carga em íon de um único elemento (Fe2+);
            nos demais são índice (NO3-, NH4+). */
         function splitCharge(species) {
+            species = species.replace(/\((s|l|g|aq)\)$/i, ""); // o estado físico não entra na fórmula
             let m = species.match(/\^(\d*)([+-])$/) || species.match(/^[A-Z][a-z]?(\d+)([+-])$/);
             let digits = "", sign = "";
             if (m) { digits = m[1]; sign = m[2]; }
@@ -225,4 +226,49 @@
             let balancedRight = rightComps.map((c, i) => (bestCoeffs[numReactants + i] > 1 ? bestCoeffs[numReactants + i] : '') + c).join(' + ');
 
             return { text: `${balancedLeft} ➔ ${balancedRight}`, coeffs: bestCoeffs, leftComps, rightComps, numReactants };
+        }
+
+        /* Lista de números digitada: separa por ";", espaço ou vírgula seguida de espaço; a vírgula colada é decimal. */
+        function parseNumberList(text) {
+            return String(text).trim().split(/\s*;\s*|,\s+|\s+/).filter(Boolean).map(v => Number(v.replace(",", ".")));
+        }
+
+        /* Lê "aA + bB -> cC" (com íons e estados) e devolve os coeficientes balanceados. */
+        function balancedReaction(text) {
+            const sides = String(text).replace(/\s+/g, "").replace(/[−–]/g, "-").split(/->|=|→|➔|⇌/);
+            if (sides.length !== 2 || !sides[0] || !sides[1]) throw new Error("Equação deve ter reagentes, '->' e produtos.");
+            const read = side => splitSpecies(side).map(s => {
+                const m = s.match(/^(\d*)(.+)$/), formula = m[2], state = formula.match(/\((s|l|g|aq)\)$/i), phase = state ? state[1].toLowerCase() : "";
+                return { coeff: Number(m[1]) || 1, formula, phase };
+            });
+            const reactants = read(sides[0]), products = read(sides[1]), all = reactants.concat(products);
+            const typed = all.map(x => x.coeff);
+            let coeffs;
+            try { coeffs = balanceChemicalEquation(`${reactants.map(x => x.formula).join("+")}->${products.map(x => x.formula).join("+")}`).coeffs; }
+            catch (e) {
+                // Sem solução única: só vale o que o usuário escreveu se conservar átomos e carga.
+                const totals = {};
+                all.forEach((x, i) => {
+                    const { formula, charge } = splitCharge(x.formula), sign = i < reactants.length ? 1 : -1;
+                    const counts = formula === "e" ? {} : { ...parseFormula(formula).counts, carga: charge };
+                    Object.keys(counts).forEach(k => { totals[k] = (totals[k] || 0) + sign * x.coeff * counts[k]; });
+                });
+                if (Object.values(totals).some(v => Math.abs(v) > 1e-9)) throw new Error("Não consegui balancear. Confira as fórmulas.");
+                coeffs = typed;
+            }
+            // 4H2 + 2O2 é proporcional à equação balanceada: não conta como correção.
+            const corrected = coeffs.some((c, i) => c * typed[0] !== typed[i] * coeffs[0]);
+            all.forEach((x, i) => { x.coeff = coeffs[i]; });
+            const show = list => list.map(x => (x.coeff > 1 ? x.coeff : "") + x.formula).join(" + ");
+            return { reactants, products, corrected, text: `${show(reactants)} ➔ ${show(products)}` };
+        }
+
+        /* pH de ácido fraco monoprótico (25 °C) por balanço de carga, incluindo a autoionização da água. */
+        function weakAcidPH(c, ka, na = 0) { // na: base forte já adicionada (mol/L), para titulações
+            let low = -16, high = 2;
+            for (let i = 0; i < 100; i++) {
+                const mid = (low + high) / 2, h = 10 ** mid;
+                if (h + na - 1e-14 / h - ka * c / (ka + h) > 0) high = mid; else low = mid;
+            }
+            return -(low + high) / 2;
         }

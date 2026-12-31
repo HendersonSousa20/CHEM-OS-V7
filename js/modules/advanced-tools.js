@@ -8,28 +8,17 @@
             const resDiv = document.getElementById("stoich-result");
 
             try {
-                const eq = eqStr.replace(/\s+/g, '');
-                const sides = eq.split(/->|=|➔/);
-                if (sides.length !== 2) throw new Error("Equação deve conter '->' ou '='.");
-
-                const leftComps = sides[0].split('+').filter(Boolean);
-                const rightComps = sides[1].split('+').filter(Boolean);
-
-                function splitCoeff(comp) {
-                    const m = comp.match(/^(\d*)(.+)$/);
-                    return { coeff: m[1] ? parseInt(m[1]) : 1, formula: m[2] };
-                }
-
-                const reactants = leftComps.map(splitCoeff);
-                const products = rightComps.map(splitCoeff);
-                const masses = massesRaw.split(',').map(s => parseFloat(s.trim()));
+                const reaction = balancedReaction(eqStr), reactants = reaction.reactants, products = reaction.products;
+                const molarMass = formula => parseFormula(splitCharge(formula).formula).totalMass;
+                const masses = parseNumberList(massesRaw);
 
                 if (masses.length !== reactants.length) {
-                    throw new Error(`Forneça ${reactants.length} massa(s), uma para cada reagente.`);
+                    throw new Error(`Forneça ${reactants.length} massa(s), uma para cada reagente, separadas por ";".`);
                 }
+                if (masses.some(v => !(v >= 0))) throw new Error("As massas devem ser números não negativos.");
 
                 let moles = reactants.map((r, i) => {
-                    const mm = parseFormula(r.formula).totalMass;
+                    const mm = molarMass(r.formula);
                     if (!mm) throw new Error(`Fórmula inválida: ${r.formula}`);
                     return { ...r, mm, mass: masses[i], mols: masses[i] / mm };
                 });
@@ -42,7 +31,7 @@
                 ).join('');
 
                 let productsHTML = products.map((p, idx) => {
-                    const mm = parseFormula(p.formula).totalMass;
+                    const mm = molarMass(p.formula);
                     const theoreticalMass = extentOfReaction * p.coeff * mm;
                     let yieldHTML = "";
                     if (actualYield && idx === 0) {
@@ -53,6 +42,7 @@
                 }).join('');
 
                 resDiv.innerHTML = `
+                    <div class="text-sm mb-2">${reaction.corrected ? "Os coeficientes digitados não batiam; usei a equação balanceada:" : "Equação:"} <strong>${escapeHTML(reaction.text)}</strong></div>
                     <div class="text-xs opacity-80 mb-2">${reactantsHTML}</div>
                     <div class="text-yellow-300 font-bold mb-2 border-t border-current pt-2">REAGENTE LIMITANTE: ${escapeHTML(limiting.formula)}</div>
                     <div class="border-t border-current pt-2">${productsHTML}</div>
@@ -81,24 +71,14 @@
         };
 
         function runThermochemistry() {
-            const eqStr = document.getElementById("thermo-eq").value.replace(/\s+/g, '');
+            const eqStr = document.getElementById("thermo-eq").value;
             const T = parseFloat(document.getElementById("thermo-temp").value) || 298.15;
             const resDiv = document.getElementById("thermo-result");
 
             try {
-                const sides = eqStr.split(/->|=|➔/);
-                if (sides.length !== 2) throw new Error("Equação deve conter '->' ou '=' e estados físicos, ex: H2O(l).");
-
-                const leftComps = sides[0].split('+').filter(Boolean);
-                const rightComps = sides[1].split('+').filter(Boolean);
-
-                function splitCoeff(comp) {
-                    const m = comp.match(/^(\d*)(.+)$/);
-                    return { coeff: m[1] ? parseInt(m[1]) : 1, key: m[2] };
-                }
-
-                const reactants = leftComps.map(splitCoeff);
-                const products = rightComps.map(splitCoeff);
+                const reaction = balancedReaction(eqStr);
+                const reactants = reaction.reactants.map(x => ({ coeff: x.coeff, key: x.formula }));
+                const products = reaction.products.map(x => ({ coeff: x.coeff, key: x.formula }));
                 const missing = [...reactants, ...products].filter(c => !THERMO_DB[c.key]);
 
                 if (missing.length > 0) {
@@ -113,6 +93,7 @@
                 const spontaneity = dG < 0 ? "ESPONTÂNEA (favorável)" : "NÃO-ESPONTÂNEA nesta temperatura";
 
                 resDiv.innerHTML = `
+                    <div class="mb-1">${reaction.corrected ? "Equação balanceada: " : ""}${escapeHTML(reaction.text)}</div>
                     <div>ΔH° reação = <strong>${dH.toFixed(2)} kJ/mol</strong> (${dH < 0 ? 'exotérmica' : 'endotérmica'})</div>
                     <div>ΔS° reação = <strong>${dS.toFixed(2)} J/(mol·K)</strong></div>
                     <div class="mt-1 pt-1 border-t border-current">ΔG° (${T} K) = <strong>${dG.toFixed(2)} kJ/mol</strong></div>
@@ -130,7 +111,7 @@
             const acid = parseFloat(document.getElementById("buf-acid").value);
             const resDiv = document.getElementById("buffer-result");
 
-            if (!pka || !base || !acid || base <= 0 || acid <= 0) {
+            if (isNaN(pka) || !base || !acid || base <= 0 || acid <= 0) {
                 resDiv.innerHTML = `<span class="text-red-500">Preencha pKa, [A⁻] e [HA] com valores positivos.</span>`;
                 return;
             }
@@ -160,6 +141,8 @@
                 return;
             }
 
+            if ([p1, v1, t1, p2, v2, t2].some(x => x <= 0)) { out.textContent = "Pressões, volumes e temperaturas (em kelvin) devem ser maiores que zero."; return; }
+
             if (isNaN(p1)) p1 = (p2 * v2 * t1) / (t2 * v1);
             else if (isNaN(v1)) v1 = (p2 * v2 * t1) / (t2 * p1);
             else if (isNaN(t1)) t1 = (p1 * v1 * t2) / (p2 * v2);
@@ -185,6 +168,8 @@
                 return;
             }
 
+            if ([p, v, n, t].some(x => x <= 0)) { out.textContent = "P, V, n e T (em kelvin) devem ser maiores que zero."; return; }
+
             if (isNaN(p)) { p = (n * R * t) / v; out.innerHTML = `P = <strong>${p.toFixed(4)} atm</strong>`; }
             else if (isNaN(v)) { v = (n * R * t) / p; out.innerHTML = `V = <strong>${v.toFixed(4)} L</strong>`; }
             else if (isNaN(n)) { n = (p * v) / (R * t); out.innerHTML = `n = <strong>${n.toFixed(4)} mol</strong>`; }
@@ -200,8 +185,8 @@
             const t = parseFloat(document.getElementById("ner-t").value);
             const resDiv = document.getElementById("nernst-result");
 
-            if (!n || n <= 0 || q <= 0) {
-                resDiv.innerHTML = `<span class="text-red-500">n deve ser > 0 e Q deve ser positivo.</span>`;
+            if (isNaN(e0) || !(n > 0 && q > 0 && t > 0)) {
+                resDiv.innerHTML = `<span class="text-red-500">Informe E°; n, Q e T (em kelvin) devem ser maiores que zero.</span>`;
                 return;
             }
 
@@ -282,8 +267,8 @@
             const t = tInput === "" ? null : parseFloat(tInput);
             const resDiv = document.getElementById("kinetics-result");
 
-            if (!k || k <= 0 || !a0 || a0 <= 0) {
-                resDiv.innerHTML = `<span class="text-red-500">k e [A]₀ devem ser positivos.</span>`;
+            if (!(k > 0 && a0 > 0) || (t !== null && !(t >= 0)) || ![0, 1, 2].includes(order)) {
+                resDiv.innerHTML = `<span class="text-red-500">k e [A]₀ devem ser positivos, e o tempo não pode ser negativo.</span>`;
                 return;
             }
 
@@ -337,51 +322,31 @@
         }
 
         function runEquilibriumKc() {
-            const eqStr = document.getElementById("eq-kc-eq").value.replace(/\s+/g, '');
+            const eqStr = document.getElementById("eq-kc-eq").value;
             const concsRaw = document.getElementById("eq-kc-concs").value;
             const resDiv = document.getElementById("kc-result");
-
             try {
-                const sides = eqStr.split(/->|=|➔/);
-                if (sides.length !== 2) throw new Error("Equação deve conter '->' ou '='.");
-
-                const leftComps = sides[0].split('+').filter(Boolean);
-                const rightComps = sides[1].split('+').filter(Boolean);
-
-                function splitCoeff(comp) {
-                    const m = comp.match(/^(\d*)(.+)$/);
-                    return { coeff: m[1] ? parseInt(m[1]) : 1, formula: m[2] };
-                }
-
-                const reactants = leftComps.map(splitCoeff);
-                const products = rightComps.map(splitCoeff);
-                const all = [...reactants, ...products];
-                const concs = concsRaw.split(',').map(s => parseFloat(s.trim()));
-
-                if (concs.length !== all.length) {
-                    throw new Error(`Forneça ${all.length} concentração(ões), na ordem: ${all.map(c => c.formula).join(', ')}.`);
-                }
-
-                let numerator = 1, denominator = 1;
-                let detailsProd = [], detailsReag = [];
-
-                reactants.forEach((r, i) => {
-                    denominator *= Math.pow(concs[i], r.coeff);
-                    detailsReag.push(`[${r.formula}]^${r.coeff}`);
+                const reaction = balancedReaction(eqStr), all = reaction.reactants.concat(reaction.products);
+                // Sólidos e líquidos puros têm atividade 1: ficam fora da expressão.
+                const counted = all.filter(x => x.phase !== "s" && x.phase !== "l");
+                if (!counted.length) throw new Error("Só há sólidos e líquidos puros: não há concentrações a informar.");
+                let values = parseNumberList(concsRaw);
+                if (values.length === all.length) values = values.filter((v, i) => counted.includes(all[i]));
+                if (values.length !== counted.length) throw new Error(`Forneça ${counted.length} concentração(ões), separadas por ";", na ordem: ${counted.map(x => x.formula).join(", ")}.`);
+                let kc = 1;
+                const top = [], bottom = [];
+                counted.forEach((x, i) => {
+                    const product = reaction.products.includes(x);
+                    if (!(product ? values[i] >= 0 : values[i] > 0)) throw new Error("Concentrações devem ser números positivos (produtos podem ser zero).");
+                    kc *= Math.pow(values[i], product ? x.coeff : -x.coeff);
+                    (product ? top : bottom).push(`[${x.formula}]^${x.coeff}`);
                 });
-                products.forEach((p, i) => {
-                    const idx = reactants.length + i;
-                    numerator *= Math.pow(concs[idx], p.coeff);
-                    detailsProd.push(`[${p.formula}]^${p.coeff}`);
-                });
-
-                const kc = numerator / denominator;
-
+                const water = counted.some(x => x.formula === "H2O");
                 resDiv.innerHTML = `
-                    <div class="text-xs opacity-80 mb-1">Kc = (${detailsProd.join('·')}) / (${detailsReag.join('·')})</div>
+                    <div class="text-sm mb-1">${reaction.corrected ? "Equação balanceada: " : ""}${escapeHTML(reaction.text)}</div>
+                    <div class="text-xs opacity-80 mb-1">Kc = ${escapeHTML((top.join("·") || "1") + " / " + (bottom.join("·") || "1"))}</div>
                     <div class="text-xl font-bold my-1">Kc = ${kc.toExponential(4)}</div>
-                    <div class="text-xs mt-1">${kc > 1 ? 'Kc > 1: equilíbrio favorece os produtos.' : 'Kc < 1: equilíbrio favorece os reagentes.'}</div>
-                `;
+                    <div class="text-xs mt-1">${kc > 1 ? "Kc > 1: equilíbrio favorece os produtos." : kc < 1 ? "Kc < 1: equilíbrio favorece os reagentes." : "Kc = 1."}${water ? " H2O entrou na conta: se for o solvente, escreva H2O(l)." : ""}</div>`;
             } catch (e) {
                 resDiv.innerHTML = `<div class="text-red-500">Erro: ${escapeHTML(e.message)}</div>`;
             }
@@ -410,17 +375,7 @@
                 const totalVolL = (va + vb) / 1000;
                 const excessMoles = molesBase - molesAcid;
 
-                let pH;
-                if (Math.abs(excessMoles) < 1e-12) {
-                    pH = 7.0;
-                } else if (excessMoles < 0) {
-                    const hConc = -excessMoles / totalVolL;
-                    pH = -Math.log10(hConc);
-                } else {
-                    const ohConc = excessMoles / totalVolL;
-                    const pOH = -Math.log10(ohConc);
-                    pH = 14 - pOH;
-                }
+                const pH = weakAcidPH(molesAcid / totalVolL, 1e10, molesBase / totalVolL);
                 points.push({ x: vb, y: Math.max(0, Math.min(14, pH)) });
             }
 
@@ -448,6 +403,8 @@
                 out.innerHTML = `<span class="text-yellow-400">Deixe exatamente um campo (A, ε, b ou c) vazio.</span>`;
                 return;
             }
+
+            if ([eps, b].some(x => x <= 0) || [a, c].some(x => x < 0) || (isNaN(eps) && !(c > 0)) || (isNaN(b) && !(c > 0))) { out.textContent = "ε e b devem ser maiores que zero; A e c não podem ser negativos."; return; }
 
             if (isNaN(a)) { a = eps * b * c; out.innerHTML = `A = <strong>${a.toFixed(4)}</strong> (adimensional)`; }
             else if (isNaN(eps)) { eps = a / (b * c); out.innerHTML = `ε = <strong>${eps.toFixed(2)} L/(mol·cm)</strong>`; }
@@ -503,8 +460,6 @@
                 return;
             }
 
-            const Kw = 1e-14;
-            const Kb = Kw / ka;
             const molesHA0 = ca * (va / 1000);
             const equivVol = (molesHA0 / cb) * 1000;
 
@@ -514,28 +469,8 @@
                 const vb = (vMax / steps) * i;
                 const molesOH = cb * (vb / 1000);
                 const totalVolL = (va + vb) / 1000;
-                const molesA = Math.min(molesOH, molesHA0);
-                const molesHAremain = molesHA0 - molesA;
-                const tolerance = molesHA0 * 1e-6;
 
-                let pH;
-                if (Math.abs(molesOH - molesHA0) < tolerance) {
-                    const cSalt = molesA / totalVolL;
-                    const x = (-Kb + Math.sqrt(Kb*Kb + 4*Kb*cSalt)) / 2;
-                    const pOH = -Math.log10(x);
-                    pH = 14 - pOH;
-                } else if (molesOH < molesHA0) {
-                    const cHA = molesHAremain / totalVolL;
-                    const cA = molesA / totalVolL;
-                    const A = 1, B = ka + cA, C = -ka * cHA;
-                    const x = (-B + Math.sqrt(B*B - 4*A*C)) / (2*A);
-                    pH = -Math.log10(x);
-                } else {
-                    const excessOH = molesOH - molesHA0;
-                    const ohConc = excessOH / totalVolL;
-                    const pOH = -Math.log10(ohConc);
-                    pH = 14 - pOH;
-                }
+                const pH = weakAcidPH(molesHA0 / totalVolL, ka, molesOH / totalVolL);
                 points.push({ x: vb, y: Math.max(0, Math.min(14, pH)) });
             }
 
@@ -546,8 +481,7 @@
             titrationWeakChart.setData([{ label: "pH", points }], markers);
 
             const cSaltAtEq = molesHA0 / ((va + equivVol) / 1000);
-            const xEqOH = (-Kb + Math.sqrt(Kb*Kb + 4*Kb*cSaltAtEq)) / 2;
-            const pHatEquiv = 14 - (-Math.log10(xEqOH));
+            const pHatEquiv = weakAcidPH(cSaltAtEq, ka, cSaltAtEq); // no equivalente, [Na+] = concentração do sal
 
             resDiv.innerHTML = `
                 <div>Ponto de equivalência: <strong>${equivVol.toFixed(2)} mL</strong> — pH ≈ <strong>${pHatEquiv.toFixed(2)}</strong> (básico, devido à hidrólise da base conjugada)</div>

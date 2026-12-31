@@ -157,7 +157,10 @@
             const purity = parseFloat(document.getElementById("p-purity").value) || 100;
             const density = parseFloat(document.getElementById("p-density").value);
 
-            if (!mm) return;
+            const solid = document.getElementById("prep-result");
+            if (!(mm > 0 && conc > 0 && volmL > 0 && purity > 0 && purity <= 100) || density <= 0) {
+                solid.textContent = "Massa molar, concentração, volume e densidade devem ser maiores que zero; a pureza, entre 0 e 100 %."; return;
+            }
             const realMass = ((conc * (volmL / 1000) * mm) / (purity / 100));
 
             let liquidVolHTML = "";
@@ -214,7 +217,9 @@
         function runWeakAcidPH() {
             const c = parseFloat(document.getElementById("wa-conc").value);
             const ka = parseFloat(document.getElementById("wa-ka").value);
-            const h = (-ka + Math.sqrt(ka * ka + 4 * ka * c)) / 2;
-            document.getElementById("ph-result").innerHTML = `pH = <strong>${(-Math.log10(h)).toFixed(2)}</strong>
-                <div class="text-[10px] opacity-50 mt-2 font-normal">Aproximação válida para soluções não muito diluídas (autoionização da água desprezada). Em concentrações muito baixas (&lt;10⁻⁶ mol/L), esse modelo perde precisão.</div>`;
+            const out = document.getElementById("ph-result");
+            if (!(c > 0 && ka > 0)) { out.textContent = "Informe concentração e Ka maiores que zero."; return; }
+            const pH = weakAcidPH(c, ka), percent = 100 * ka / (ka + 10 ** -pH);
+            out.innerHTML = `pH = <strong>${pH.toFixed(2)}</strong>
+                <div class="text-[10px] opacity-70 mt-2 font-normal">Ionização: ${percent.toFixed(2)} %. Considera a autoionização da água (25 °C) e ignora coeficientes de atividade.</div>`;
         }

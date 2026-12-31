@@ -89,13 +89,24 @@
     openModal("AJUSTES", `<div class="space-y-3 text-sm" id="settings-body">
       <div><div class="font-bold mb-1">Tema</div>${["green:Verde", "amber:Âmbar", "blue:Azul", "mono:Mono", "paper:Papel"].map(t => `<button class="dos-btn" data-act="theme" data-v="${t.split(":")[0]}">${t.split(":")[1]}</button>`).join(" ")}</div>
       <div><div class="font-bold mb-1">Texto</div><button class="dos-btn" data-act="font" data-v="-0.1">A−</button> <button class="dos-btn" data-act="font" data-v="0.1">A+</button> ${toggleBtn("read", S.read, "Modo leitura")}</div>
-      <div><div class="font-bold mb-1">Efeitos</div><button class="dos-btn" data-act="crt">Efeito CRT</button> <button class="dos-btn" data-act="sound">Som</button></div>
+      <div id="app-box"><div class="font-bold mb-1">Aplicativo</div>${window.matchMedia && window.matchMedia("(display-mode: standalone)").matches ? "<div class=\"text-xs\">Instalado neste aparelho.</div>"
+        : window.__installPrompt ? '<button class="dos-btn" data-act="install">Instalar aplicativo</button>'
+        : /iPad|iPhone|iPod/.test(navigator.userAgent) ? '<div class="text-xs">No iPhone ou iPad: abra no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”.</div>'
+        : '<div class="text-xs">Para instalar, use a opção “Instalar” ou “Adicionar à tela inicial” no menu do navegador.</div>'}</div>
+      <details><summary class="font-bold">Privacidade</summary><div class="text-xs mt-1">
+        <p>Não há conta nem servidor do CHEM.OS. Progresso, caderno e ajustes ficam neste navegador; apagar os dados do navegador apaga tudo (use “Exportar backup”).</p>
+        <p>Ao pesquisar um composto, o nome ou a fórmula digitada é enviado a serviços externos, como PubChem, OPSIN, NCI/CACTUS e Wikipédia.</p>
+        <p>No modo Atividade, o código de resultado contém o nome digitado pelo aluno e as respostas, e só sai do aparelho quando ele envia. A hospedagem do site pode registrar o endereço IP de quem acessa.</p>
+      </div></details>
+      <div><div class="font-bold mb-1">Efeitos</div><button class="dos-btn" data-act="crt">Efeito CRT</button> <button class="dos-btn" data-act="sound">Som</button> <button class="dos-btn" data-act="anim">Animação de fundo: ${window.MolEngine && MolEngine.isOn() ? "ligada" : "desligada"}</button></div>
       <div><div class="font-bold mb-1">Cálculos</div>${toggleBtn("live", S.live, "Cálculo ao vivo")} <label>Separador decimal <select id="set-sep" class="dos-input p-1"><option value="comma"${S.sep === "comma" ? " selected" : ""}>vírgula (1,5)</option><option value="auto"${S.sep === "auto" ? " selected" : ""}>como vem do módulo</option></select></label> <label>Casas decimais <select id="set-dec" class="dos-input p-1">${["auto", "2", "3", "4", "6"].map(v => `<option value="${v}"${String(S.dec) === v ? " selected" : ""}>${v === "auto" ? "automático" : v}</option>`).join("")}</select></label></div>
       <div><div class="font-bold mb-1">Seus dados</div><button class="dos-btn" data-act="progress">Favoritos e progresso</button> <button class="dos-btn" data-act="export">Exportar backup</button> <button class="dos-btn" data-act="import">Importar backup</button> <button class="dos-btn" data-act="help">Ajuda</button> <button class="dos-btn" data-act="about">Sobre e limitações</button></div></div>`);
     const body = $("modal-body");
     body.onclick = e => {
       const b = e.target.closest("button[data-act]"); if (!b) return; const a = b.dataset.act, v = b.dataset.v;
       if (a === "theme") setTheme(v); else if (a === "font") chemosFont(+v); else if (a === "crt" && typeof toggleCRT === "function") toggleCRT(); else if (a === "sound" && typeof toggleSound === "function") toggleSound();
+      else if (a === "install" && window.__installPrompt) { window.__installPrompt.prompt(); window.__installPrompt = null; b.disabled = true; }
+      else if (a === "anim" && window.MolEngine) { MolEngine.toggle(); showSettings(); }
       else if (a === "read") { S.read = !S.read; ls.set("chemos-reading", S.read); applyRead(); showSettings(); }
       else if (a === "live") { S.live = !S.live; ls.set("chemos-live", S.live); showSettings(); }
       else if (a === "progress") showProgress(); else if (a === "export") exportData(); else if (a === "import") importData(); else if (a === "help") { closeModal(); showHelp(); } else if (a === "about") { closeModal(); showAbout(); }

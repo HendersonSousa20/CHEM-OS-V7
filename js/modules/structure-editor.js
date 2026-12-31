@@ -341,7 +341,11 @@
                 <div class="flex gap-2 mb-2"><input id="smiles-input" type="text" class="dos-input flex-grow p-1" spellcheck="false" autocapitalize="off"><button class="dos-btn" onclick="runSmiles()">DESENHAR</button></div>
                 <div class="flex flex-wrap gap-1 mb-2">${Object.keys(SMILES_EXAMPLES).map(n => `<button class="dos-btn" onclick="runSmiles('${n}')">${n}</button>`).join("")}</div>
                 <div id="smiles-result" aria-live="polite"></div>`;
-            document.getElementById("screen-content").appendChild(box);
+            const screen = document.getElementById("screen-content");
+            let anchor = seCanvas; // sobe até o bloco do editor que é filho direto da tela
+            while (anchor.parentElement && anchor.parentElement !== screen) anchor = anchor.parentElement;
+            const help = Array.from(screen.children).find(e => e.textContent.includes("Átomo:")); // antes das instruções do editor
+            screen.insertBefore(box, help || (anchor.parentElement === screen ? anchor : null));
         }
 
         function runSmiles(example) {

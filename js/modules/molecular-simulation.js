@@ -223,7 +223,8 @@
             const vrmsSim = Math.sqrt(sumSq / simParticles.length);
 
             const mKg = simMolarMass * 1e-3;
-            const vrmsTheory = Math.sqrt(3 * SIM_R * simTempK / mKg); // fórmula clássica 3D: v_rms = sqrt(3RT/M)
+            const vrmsTheory = Math.sqrt(2 * SIM_R * simTempK / mKg); // mesma dimensão da simulação (2D)
+            const vrms3d = document.getElementById("sim-vrms-3d"); if (vrms3d) vrms3d.textContent = Math.sqrt(3 * SIM_R * simTempK / mKg).toFixed(1); // gás real (3D)
 
             // Temperatura instantânea a partir da energia cinética média (equipartição em 2D: <KE> = kB*T)
             const massKg = (simMolarMass * 1e-3) / SIM_N_A;
